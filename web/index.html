@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Volto</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section id="stage"><canvas id="face"></canvas><div id="mood" role="status"></div></section>
+  <aside id="chat" aria-label="Conversation"><h1 id="title"></h1><div id="log"></div></aside>
+</main>
+<nav>
+  <select id="style" aria-label="Style"></select>
+  <select id="shape" aria-label="Face"></select>
+  <button id="toggle" type="button">Chat</button>
+</nav>
+<script src="face.js"></script><script src="app.js"></script>
+</body>
+</html>

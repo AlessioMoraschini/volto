@@ -1,0 +1,14 @@
+{
+  "name": "volto",
+  "owner": {
+    "name": "Alessio Moraschini"
+  },
+  "description": "Volto, a live face for Claude Code.",
+  "plugins": [
+    {
+      "name": "volto",
+      "source": "./",
+      "description": "A live face for Claude Code."
+    }
+  ]
+}

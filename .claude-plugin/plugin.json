@@ -1,0 +1,17 @@
+{
+  "name": "volto",
+  "version": "0.1.0",
+  "description": "A live face for Claude Code: a separate window that mirrors the conversation and reacts to it in real time.",
+  "author": {
+    "name": "Alessio Moraschini"
+  },
+  "homepage": "https://github.com/AlessioMoraschini/volto",
+  "repository": "https://github.com/AlessioMoraschini/volto",
+  "license": "MIT",
+  "keywords": [
+    "face",
+    "avatar",
+    "matrix",
+    "companion"
+  ]
+}
