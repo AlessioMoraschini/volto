@@ -2,19 +2,22 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Volto</title>
-<link rel="stylesheet" href="style.css">
+<title>Volto</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="vendor/xterm.css"><link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
-  <section id="stage"><canvas id="face"></canvas><div id="mood" role="status"></div></section>
+  <section id="stage"><canvas id="face"></canvas><div id="mood" role="status" tabindex="0"></div><div id="ai"></div></section>
+  <section id="term" aria-label="Terminal"></section>
   <aside id="chat" aria-label="Conversation"><h1 id="title"></h1><div id="log"></div></aside>
 </main>
 <nav>
   <select id="style" aria-label="Style"></select>
   <select id="shape" aria-label="Face"></select>
+  <select id="emotion" aria-label="Emotions"></select>
+  <select id="quality" aria-label="Quality"></select>
   <button id="toggle" type="button">Chat</button>
 </nav>
-<script src="face.js"></script><script src="app.js"></script>
+<script src="head-data.js"></script><script src="real.js"></script><script src="models.js"></script><script src="face.js"></script><script src="mood.js"></script><script src="app.js"></script><script src="term.js"></script>
 </body>
 </html>

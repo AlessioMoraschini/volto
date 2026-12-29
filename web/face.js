@@ -4,19 +4,52 @@
 'use strict';
 
 const NEUTRAL = { bi: 0, bo: 0, asym: 0, open: 1, squint: 0, gx: 0, gy: 0, curve: 0.12, skew: 0, mopen: 0,
-  mw: 1, yaw: 0, pitch: 0, roll: 0, energy: 0.35, glitch: 0, r: 90, g: 255, b: 150 };
+  mw: 1, yaw: 0, pitch: 0, roll: 0, energy: 0.35, glitch: 0, sneer: 0, dilate: 0, scan: 0, flash: 0, tear: 0, r: 90, g: 255, b: 150 };
 
 // bi/bo: inner/outer brow, asym: one raised brow, gx/gy: gaze, curve: smile, mw: mouth width
 const EXPRESSIONS = {
   idle:      {},
   sleep:     { open: 0.04, curve: 0.18, pitch: 0.16, energy: 0.12, bi: 0.05 },
-  listening: { bi: 0.45, bo: 0.4, open: 1.15, curve: 0.28, roll: 0.1, energy: 0.5, r: 110, g: 235, b: 255 },
+  listening: { bi: 0.45, bo: 0.4, open: 1.15, curve: 0.04, roll: 0.05, energy: 0.5, r: 110, g: 235, b: 255 },
   thinking:  { asym: 0.45, gx: 0.75, gy: -0.8, curve: -0.08, skew: 0.35, mw: 0.78, yaw: 0.3, pitch: -0.1, energy: 0.9, r: 150, g: 200, b: 255 },
-  focused:   { bi: -0.75, bo: 0.05, open: 0.62, squint: 0.5, gy: 0.3, curve: -0.04, mw: 0.88, pitch: 0.08, energy: 0.75, r: 60, g: 255, b: 200 },
-  happy:     { bi: 0.3, bo: 0.4, open: 0.8, squint: 0.85, curve: 1, mw: 1.18, mopen: 0.22, pitch: -0.05, energy: 0.6, r: 190, g: 255, b: 110 },
+  happy:     { bi: 0.3, bo: 0.5, open: 0.68, squint: 0.95, curve: 1.15, mw: 1.22, mopen: 0.3, pitch: -0.07, roll: 0.05, energy: 0.7, r: 190, g: 255, b: 110 },
   doubt:     { asym: 1.1, bi: -0.2, open: 0.85, squint: 0.2, gx: -0.45, curve: -0.35, skew: 0.9, mw: 0.85, roll: -0.15, yaw: -0.16, energy: 0.5, r: 255, g: 215, b: 100 },
   asking:    { bi: 0.85, bo: 0.6, open: 1.35, curve: 0.1, mopen: 0.22, mw: 0.72, pitch: -0.05, energy: 0.6, r: 255, g: 180, b: 80 },
-  error:     { bi: 1.1, bo: -0.7, open: 1.1, gy: 0.25, curve: -1, mw: 0.95, mopen: 0.12, pitch: 0.08, energy: 1, glitch: 0.8, r: 255, g: 85, b: 85 }
+  error:     { bi: 1.2, bo: -0.6, open: 1.12, gy: 0.2, curve: -1.05, mw: 0.98, mopen: 0.16, pitch: 0.09, roll: -0.05, energy: 1, glitch: 0.8, r: 255, g: 85, b: 85 },
+  speaking:   { bi: 0.06, bo: 0.05, curve: 0, energy: 0.5, r: 110, g: 255, b: 170 },
+  curious:    { bi: 0.45, bo: 0.5, asym: 0.75, open: 1.22, curve: 0.32, skew: 0.3, roll: 0.19, pitch: 0.05, dilate: 0.2, energy: 0.7, r: 90, g: 225, b: 255 },
+  determined: { bi: -0.6, bo: 0.15, open: 0.85, squint: 0.35, curve: 0.12, mw: 0.9, pitch: 0.05, energy: 0.8, r: 50, g: 255, b: 170 },
+  concerned:  { bi: 0.95, bo: -0.3, open: 1.12, curve: -0.55, mw: 0.88, roll: 0.07, pitch: 0.04, energy: 0.6, r: 255, g: 165, b: 70 },
+  sorry:      { bi: 1.2, bo: -0.6, open: 0.74, gy: 0.4, curve: -0.7, mw: 0.92, pitch: 0.19, roll: 0.12, energy: 0.2, r: 120, g: 150, b: 255 },
+  eureka:     { bi: 0.75, bo: 0.95, open: 1.3, squint: 0.15, curve: 1.05, mopen: 0.42, mw: 1.14, pitch: -0.13, dilate: 0.35, energy: 1, r: 255, g: 235, b: 110 },
+  alert:      { bi: -0.5, bo: 0.45, open: 1.3, curve: -0.14, mw: 0.84, pitch: 0.09, dilate: -0.25, energy: 0.95, r: 255, g: 175, b: 50 },
+  alarmed:    { bi: 1.1, bo: 0.55, open: 1.48, curve: -0.6, mopen: 0.42, pitch: -0.07, dilate: 0.3, energy: 1, glitch: 0.3, r: 255, g: 95, b: 60 },
+  sad:        { bi: 1.4, bo: -0.8, open: 0.56, gx: -0.12, gy: 0.6, curve: -1.1, mw: 0.94, pitch: 0.24, roll: 0.15, tear: 1, energy: 0.08, r: 95, g: 130, b: 235 },
+  amused:     { bi: 0.35, bo: 0.75, asym: 0.25, open: 0.5, squint: 1.1, curve: 1.25, skew: 0.35, mw: 1.26, mopen: 0.55, pitch: -0.1, roll: -0.12, energy: 1, r: 255, g: 205, b: 90 },
+  tender:     { bi: 0.55, bo: 0.1, open: 0.7, squint: 0.6, curve: 0.72, mw: 1.06, pitch: 0.05, roll: 0.16, dilate: 0.25, energy: 0.3, r: 255, g: 165, b: 175 },
+  surprised:  { bi: 1.05, bo: 1.1, open: 1.45, curve: 0.08, mopen: 0.5, mw: 0.8, pitch: -0.1, dilate: 0.25, energy: 0.95, r: 140, g: 235, b: 255 },
+  frustrated: { bi: -1, bo: -0.1, open: 0.8, squint: 0.6, curve: -0.65, mw: 0.88, sneer: 0.45, pitch: 0.1, energy: 1, glitch: 0.55, r: 255, g: 70, b: 60 },
+  reading:    { bi: 0.05, open: 0.86, gy: 0.38, curve: 0.02, mw: 0.95, pitch: 0.09, scan: 1, energy: 0.6, r: 80, g: 235, b: 220 },
+  writing:    { bi: -0.45, open: 0.74, squint: 0.3, gy: 0.55, curve: 0.08, mw: 0.86, pitch: 0.13, scan: 0.45, energy: 0.8, r: 70, g: 255, b: 150 },
+  searching:  { bi: 0.3, bo: 0.25, asym: 0.3, open: 1.1, gy: -0.1, curve: 0.08, scan: 1.6, energy: 0.75, r: 90, g: 200, b: 255 },
+  delegating: { asym: 0.3, gx: 0.6, curve: 0.2, yaw: 0.2, r: 150, g: 220, b: 255 },
+  waiting:    { bi: 0.1, open: 0.8, gx: 0.35, gy: -0.15, curve: -0.03, skew: 0.4, mw: 0.85, roll: 0.09, energy: 0.35, r: 120, g: 220, b: 180 },
+};
+// Portrait packs only need the nine basic pictures: the finer moods borrow the closest one.
+const BASIC = { speaking: 'idle', curious: 'listening', determined: 'thinking', concerned: 'asking', sorry: 'error', eureka: 'happy', alert: 'asking', alarmed: 'error', sad: 'error', amused: 'happy', tender: 'happy', surprised: 'asking',
+  frustrated: 'error', reading: 'thinking', writing: 'thinking', searching: 'listening', delegating: 'listening', waiting: 'idle' };
+const bump = u => Math.sin(Math.PI * u), GESTURES = {     // short additive movements, u goes from 0 to 1
+  nod: [.75, (q, u, k) => { q.pitch += .15 * k * Math.sin(u * Math.PI * 2) * (1 - u * .4); }], shake: [.95, (q, u, k) => { q.yaw += .17 * k * Math.sin(u * Math.PI * 4) * (1 - u); }],
+  tilt: [1.6, (q, u, k) => { q.roll += .11 * k * bump(u); q.asym += .3 * k * bump(u); }], brows: [.7, (q, u, k) => { q.bi += .7 * k * bump(u); q.bo += .7 * k * bump(u); q.open += .15 * k * bump(u); }],
+  sigh: [2.2, (q, u, k) => { q.pitch += (u < .35 ? -.09 * bump(u / .35) : .15 * bump((u - .35) / .65)) * k; q.mopen += .2 * k * bump(clamp((u - .3) / .5, 0, 1)); q.open -= .3 * k * bump(u); q.bi += .25 * k * bump(u); }],
+  laugh: [1.7, (q, u, k) => { const a = Math.abs(Math.sin(u * Math.PI * 7)) * (1 - u) * k; q.mopen += .34 * a; q.pitch += -.12 * k * bump(u) + .06 * a; q.squint += .35 * k * bump(u); q.open -= .25 * k * bump(u); q.roll += .05 * k * Math.sin(u * 18) * (1 - u); }],
+  bounce: [1.1, (q, u, k) => { q.pitch += .09 * k * Math.sin(u * Math.PI * 6) * (1 - u); q.squint += .3 * k * bump(u); q.curve += .2 * k * bump(u); }],
+  slowblink: [1.8, (q, u, k) => { q.open *= 1 - .95 * Math.min(1, k) * Math.pow(bump(u), .6); q.roll += .06 * k * bump(u); q.curve += .15 * k * bump(u); }],
+  bow: [1.6, (q, u, k) => { q.pitch += .16 * k * bump(u); q.gy += .4 * k * bump(u); }],
+  // the idea lands: a held breath with wide eyes, then the smile bursts out
+  eureka: [2.2, (q, u, k) => { const a = u < .22 ? 1 : Math.max(0, 1 - (u - .22) * 9), b = u < .22 ? 0 : Math.exp(-(u - .22) * 4); q.curve -= .95 * a * k; q.mopen += (.22 * a + .25 * b) * k; q.mw -= .3 * a * k; q.open += .2 * a * k; q.pitch += (-.05 * a - .10 * b * Math.cos((u - .22) * 22)) * k; q.flash += b * k; }],
+  lean: [1.8, (q, u, k) => { q.pitch += .07 * k * bump(u); q.gx += .5 * k * Math.sin(u * 12.6) * (1 - u); q.open += .1 * k * bump(u); }],
+  flinch: [.6, (q, u, k) => { const a = Math.exp(-u * 4) * k; q.pitch -= .13 * a; q.open -= .5 * a * (u < .3 ? 1 : 0); q.yaw += .08 * a; }]
 };
 
 const SHAPES = {
@@ -167,38 +200,135 @@ const GLYPHS = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅ�
 const SHADES = 14;
 const rgb = (p, k, a) => `rgba(${Math.round(clamp(p.r * k, 0, 255))},${Math.round(clamp(p.g * k, 0, 255))},${Math.round(clamp(p.b * k, 0, 255))},${a === undefined ? 1 : a})`;
 
+// How much of a feeling reaches the face: [work faces, feelings, gestures, feeling left under the activity]
+const EMOTION = { sober: [.6, .45, .3, .25], natural: [.9, .85, .8, .7], expressive: [1, 1.2, 1.15, 1.05], theatrical: [1.1, 1.6, 1.6, 1.4] };
+const WORK = ['idle', 'sleep', 'listening', 'thinking', 'speaking', 'asking', 'determined', 'reading', 'writing', 'searching', 'delegating', 'waiting'];
+const UNDER = { bi: 1, bo: 1, curve: 1, squint: .8, sneer: 1, asym: .45, skew: .6, roll: .7, pitch: .45, open: .5, mopen: .35, tear: 1, dilate: 1, energy: .5 };
+const LIMIT = { bi: [-1.4, 1.6], bo: [-1.2, 1.4], curve: [-1.4, 1.4], squint: [0, 1.25], mopen: [0, .95], open: [.02, 1.5], mw: [.66, 1.36], pitch: [-.3, .32], roll: [-.32, .32], yaw: [-.4, .4], glitch: [0, 1], tear: [0, 1], sneer: [0, 1], asym: [-1.4, 1.4], skew: [-1.2, 1.2] };
+const AGAIN = { sad: 'sigh', sorry: 'sigh', happy: 'bounce', doubt: 'tilt', error: 'shake', tender: 'slowblink', concerned: 'brows' };       // a feeling that lasts keeps moving
+// Strands are what costs: hair scales their number (fewer ones are wider), px the resolution, fps the frames per second
+const QUALITY = {
+  minimum: { hair: .18, px: .55, dpr: 1, fps: 20, shadow: 512, aa: false, lite: true, cell: 1.5 },
+  medium: { hair: .5, px: .8, dpr: 1.5, fps: 30, shadow: 1024, aa: true, cell: 1.15 },
+  high: { hair: 1, px: 1, dpr: 2, fps: 30, shadow: 1024, aa: true, cell: 1 },
+  ultra: { hair: 1.15, px: 1.4, dpr: 2, fps: 60, shadow: 2048, aa: true, cell: 1, ultra: true }
+}, STEPS = Object.keys(QUALITY);
+
+// [opening, width]: lips meet on m b p, bite on f v, round on o u, spread on e i
+const VISEME = { a: [.72, .06], e: [.48, .2], i: [.26, .3], o: [.55, -.3], u: [.28, -.42], y: [.24, .2], m: [-.12, 0], b: [-.12, 0], p: [-.12, 0], f: [.05, .05], v: [.06, .05], w: [.16, -.38], q: [.18, -.34], r: [.24, -.05], l: [.3, .04], n: [.2, .06], d: [.2, .05], t: [.18, .06], s: [.11, .14], z: [.12, .12], c: [.2, -.04], g: [.24, 0], j: [.18, -.16], k: [.24, .02], x: [.16, .1] };
+
+const REST = [0, 0];
+
 class Face {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d'); this.head = new Head('neutral');
-    this.p = { ...NEUTRAL }; this.expr = 'idle'; this.style = 'matrix'; this.talk = 0; this.t = 0; this.blink = 0; this.nextBlink = 2;
-    this.sac = [0, 0]; this.nextSac = 1; this.columns = []; this.images = {}; this.fade = 1;
+    this.p = { ...NEUTRAL }; this.v = {}; for (const k in NEUTRAL) this.v[k] = 0; this.k = 1; this.moves = []; this.shape = 'neutral'; this.expr = 'idle'; this.style = 'matrix'; this.talk = 0; this.t = 0; this.blink = 0; this.nextBlink = 2;
+    this.sac = [0, 0]; this.nextSac = 1; this.columns = []; this.images = {}; this.fade = 1; this.scale = 1; this.emotion = 'expressive'; this.under = null; this.nextAgain = 6; this.setQuality('auto');
     this.small = document.createElement('canvas'); this.small.width = W; this.small.height = H; this.sc = this.small.getContext('2d');
     this.img = this.sc.createImageData(W, H); this.atlas = null;
   }
-  set(expr) { if (EXPRESSIONS[expr] && expr !== this.expr) { this.prevExpr = this.expr; this.expr = expr; this.fade = 0; } }
-  setStyle(style, shape) { if (Face.STYLES.includes(style)) this.style = style; this.head.setShape(shape); }
-  speak(seconds) { this.talk = Math.min(8, Math.max(this.talk, seconds)); }
+  /* ---------- quality ---------- */
+  setQuality(name) { if (name === this.wanted) return; this.wanted = name; this.ceiling = 2; this.use(name === 'auto' ? 'medium' : name); }
+  use(level) { this.level = level; this.Q = QUALITY[level]; this.scale = 1; this.slow = this.fast = this.awful = 0; this.frames = 0; if (window.VoltoScene) window.VoltoScene.use(this.Q); }
+  /** Seconds until the next frame is due: a still face needs fewer. */
+  wait() { const still = this.expr === 'idle' && !this.moves.length && !this.talk && this.fade >= 1 && !this.under; return (still || this.expr === 'sleep' ? 1 / Math.min(15, this.Q.fps) : 1 / this.Q.fps) - .004; }
+  /** Told the real cost of a frame now and then. Auto moves between levels; a chosen level only gives up some resolution. */
+  cost(ms) {
+    const room = 1000 / this.Q.fps; if (ms > room * .75) { this.slow++; this.fast = 0; } else { this.slow = Math.max(0, this.slow - 1); if (ms < room * .3) this.fast++; else this.fast = 0; }
+    this.awful = ms > 220 ? this.awful + 1 : 0; if (this.awful > 2) return window.VoltoScene.off();        // hopeless in 3D: draw in 2D
+    const at = STEPS.indexOf(this.level);
+    if (this.slow > 3) { if (this.wanted === 'auto' && at > 0) { this.ceiling = at - 1; this.use(STEPS[at - 1]); } else if (this.scale > .55) { this.scale -= .15; this.slow = 0; } }
+    else if (this.fast > 5 && this.wanted === 'auto' && at < this.ceiling && !this.talk && !this.moves.length) this.use(STEPS[at + 1]);
+  }
+  set(expr, k, under) { this.under = under || null; this.k = k === undefined ? 1 : k; if (EXPRESSIONS[expr] && expr !== this.expr) { this.prevExpr = this.expr; this.expr = expr; this.fade = 0; } }
+  setStyle(style, shape) { if (Face.STYLES.includes(style)) this.style = style; this.shape = SHAPES[shape] ? shape : 'neutral'; this.head.setShape(shape); }
+  gesture(name, k) { if (GESTURES[name] && this.moves.length < 3) this.moves.push({ g: GESTURES[name], t: 0, k: (k || 1) * EMOTION[this.emotion][2] }); }
+  hush() { this.talk = 0; this.lips = null; }
+  /** Loudness of the real voice, 0 to 1. From the first one on, the mouth follows the sound and the text only gives its shapes. */
+  sound(v) { const m = this.meter || (this.meter = { v: 0, env: 0, top: .25, quiet: 9, on: false, spoke: false, at: 0 }); if (!m.at) this.hush(); m.v = v; m.at = this.t + .001; }
+  /** The words being said aloud. */
+  script(text) { if (!this.meter) return; const m = this.meter, old = m.quiet < .6 && this.lips; m.spoke = m.on; this.speak(text.length / 15, text); this.talk = 0; if (old && this.lips) { const by = old.keys[old.keys.length - 1][0] + 4; this.lips = { ...old, keys: old.keys.concat(this.lips.keys.map(k => [k[0] + by, k[1]])) }; } }
+  listen(dt) {
+    const m = this.meter, v = this.t - m.at > .6 ? 0 : m.v; m.top = Math.max(.12, v, m.top * Math.exp(-dt / 6)); const e = Math.pow(clamp(v / m.top, 0, 1), .8);
+    m.env += (e - m.env) * Math.min(1, dt * (e > m.env ? 45 : 28));
+    if (v > Math.max(.015, m.top * .07)) { m.quiet = 0; m.on = m.spoke = true; } else m.quiet += dt;
+    if (m.on && m.quiet > .45) m.on = false;
+    const l = this.lips; if (l && m.quiet > .2 && !m.rest) { m.rest = true; const stop = l.keys.findIndex((k, i) => i >= l.i - 14 && k[1] === REST); if (stop >= 0 && stop < l.i + 26) { l.i = stop; l.at = l.keys[stop][0]; } }   // a pause in the voice is the punctuation of the text
+    if (m.quiet === 0) m.rest = false; if (m.quiet > 2.5 && m.spoke) this.lips = null;
+    this.talk = m.quiet < .25 ? .25 : 0;
+  }
+  /** Speaks a sentence: the letters become mouth shapes, spread over the given time with pauses at the punctuation. */
+  speak(seconds, text) {
+    this.talk = Math.min(60, Math.max(text ? 0 : this.talk, seconds)); this.lips = null; if (!text) return;
+    const keys = []; let at = 0;
+    for (const c of text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ch(?=[ei])/g, 'k').replace(/gl(?=i)/g, 'l').replace(/gn/g, 'n').replace(/h/g, '').replace(/([a-z])\1/g, '$1')) {
+      const shape = VISEME[c], len = /[aeiouy]/.test(c) ? 1.35 : /[.!?;:\n]/.test(c) ? 4.5 : c === ',' ? 2.6 : c === ' ' ? .35 : /\d/.test(c) ? 4 : .75;
+      if (c !== ' ') keys.push([at + len / 2, shape || (/\d/.test(c) ? [.4, 0] : REST)]); at += len;
+    }
+    if (keys.length) this.lips = { keys, rate: at / seconds, at: 0, i: 0 };
+  }
+  /** Mouth opening and width at this moment of the sentence. */
+  viseme(dt) {
+    const l = this.lips; l.at += dt * l.rate; while (l.i < l.keys.length - 1 && l.keys[l.i + 1][0] < l.at) l.i++;
+    const a = l.keys[l.i], b = l.keys[Math.min(l.i + 1, l.keys.length - 1)], u = smooth(0, 1, (l.at - a[0]) / Math.max(.01, b[0] - a[0])); return [0, 1].map(n => a[1][n] + (b[1][n] - a[1][n]) * u);
+  }
 
   step(dt) {
-    const t = this.t += dt, p = this.p, target = { ...NEUTRAL, ...EXPRESSIONS[this.expr] }, ease = 1 - Math.exp(-dt * 6);
-    for (const k in p) p[k] += (target[k] - p[k]) * ease;
-    this.fade = Math.min(1, this.fade + dt * 2.5); this.talk = Math.max(0, this.talk - dt);
+    const t = this.t += dt, p = this.p, v = this.v, e0 = EXPRESSIONS[this.expr], [work, feel, , left] = EMOTION[this.emotion], gain = this.k * (WORK.includes(this.expr) ? work : feel), u = this.under, e1 = u && EXPRESSIONS[u.expr], uk = u ? u.k * left : 0;
+    for (const k in p) {                              // springs: a slight overshoot makes changes feel alive
+      const n = NEUTRAL[k], color = k.length === 1 && k !== 'k'; let goal = e0[k] === undefined ? n : color ? e0[k] : n + (e0[k] - n) * gain;
+      if (e1 && e1[k] !== undefined) goal += color ? (e1[k] - goal) * Math.min(.7, uk) : (e1[k] - n) * uk * (UNDER[k] || 0);
+      const m = LIMIT[k]; if (m) goal = clamp(goal, m[0], m[1]);
+      const K = color ? 14 : 110, D = color ? 8 : 15; v[k] += ((goal - p[k]) * K - v[k] * D) * dt; p[k] += v[k] * dt;
+    }
+    this.fade = Math.min(1, this.fade + dt * 2.5); this.talk = Math.max(0, this.talk - dt); if (this.meter) this.listen(dt);
     if (t > this.nextBlink) { this.blink = 1; this.nextBlink = t + 1.8 + Math.random() * 4; }
     this.blink = Math.max(0, this.blink - dt * 6);
-    if (t > this.nextSac) { this.sac = [(Math.random() - 0.5) * 0.35, (Math.random() - 0.5) * 0.25]; this.nextSac = t + 0.6 + Math.random() * 2.2; }
+    if (t > this.nextSac) { this.sac = [(Math.random() - 0.5) * 0.16, (Math.random() - 0.5) * 0.10]     /* small: alive, not a reaction */; this.nextSac = t + 0.6 + Math.random() * 2.2; }
     const q = { ...p }, e = p.energy;                 // live pose = expression + breathing, blinking, talking
     q.yaw += 0.09 * Math.sin(t * 0.5) + 0.03 * e * Math.sin(t * 1.7); q.pitch += 0.035 * Math.sin(t * 0.73); q.roll += 0.02 * Math.sin(t * 0.41);
     q.open *= 1 - Math.sin(this.blink * Math.PI) * 0.96; q.gx += this.sac[0]; q.gy += this.sac[1];
-    if (this.talk > 0) { const v = 0.5 + 0.5 * Math.sin(t * 13) * Math.sin(t * 5.3 + 1); q.mopen += 0.55 * v; q.mw *= 1 - 0.12 * v; }
+    if (p.scan > .05) { const u = (t * .55) % 1; q.gx += p.scan * (u < .82 ? -.55 + 1.1 * Math.floor(u / .82 * 5) / 4 : .55 - 1.1 * (u - .82) / .18); q.yaw += p.scan * .05 * Math.sin(t * .55 * 6.28); }
+    if (this.meter) {
+      const m = this.meter, l = this.lips, end = !l || l.i >= l.keys.length - 1, [a, w] = !end ? this.viseme(m.quiet < .12 ? dt : 0) : [.42 + .2 * Math.sin(t * 13), .16 * Math.sin(t * 9.1)], k = Math.min(1, m.env * 3);
+      q.mopen = q.mopen * (1 - .75 * k) + m.env * (.2 + Math.max(0, a) * .95); q.mw += w * k; q.pitch += .03 * Math.sin(t * 3.1) * k; q.yaw += .035 * Math.sin(t * 1.9 + 1) * k;
+    } else if (this.talk > 0 && this.lips) {
+      const [a, w] = this.viseme(dt), k = Math.min(1, this.talk * 5); q.mopen = clamp(q.mopen * (1 - .75 * k) + a * k, 0, 1); q.mw += w * k; q.pitch += .03 * Math.sin(t * 3.1) * k; q.yaw += .035 * Math.sin(t * 1.9 + 1) * k;
+    } else if (this.talk > 0) {                              // syllables: each one gets its own opening and lip width
+      const c = t * 6.5, i = Math.floor(c), h = n => { const x = Math.sin(n * 91.7) * 4373.1; return x - Math.floor(x); }, u = c - i, a = Math.sin(Math.PI * u), amp = h(i) < .14 ? 0 : .22 + .5 * h(i + 7), fade = Math.min(1, this.talk * 4);
+      q.mopen += amp * a * fade; q.mw += (h(i + 3) - .55) * .34 * a * fade; q.pitch += .035 * Math.sin(t * 3.1) * fade; q.yaw += .04 * Math.sin(t * 1.9 + 1) * fade;
+    }
+    if (t > this.nextAgain) { const x = AGAIN[this.expr] ? this.expr : uk > .3 && u.expr; if (AGAIN[x]) this.gesture(AGAIN[x], .55); this.nextAgain = t + 6 + 2 * Math.sin(t); }
+    if (p.tear > .3) { q.curve += .05 * p.tear * Math.sin(t * 21) * Math.max(0, Math.sin(t * .9)); q.bi += .04 * Math.sin(t * 17) * Math.max(0, Math.sin(t * .9)); }     // a trembling lip
+    for (const m of this.moves) { m.t += dt / m.g[0]; if (m.t < 1) m.g[1](q, m.t, m.k); } this.moves = this.moves.filter(m => m.t < 1);
+    q.open = clamp(q.open, 0, 1.5); q.mopen = clamp(q.mopen, 0, 1.1); q.pitch = clamp(q.pitch, -.4, .4); q.yaw = clamp(q.yaw, -.55, .55);
     this.q = q;
   }
   draw(dt) {
-    const dpr = Math.min(2, window.devicePixelRatio || 1), w = this.cv.clientWidth, h = this.cv.clientHeight;
+    const dpr = Math.min(this.Q.dpr, window.devicePixelRatio || 1), w = this.cv.clientWidth, h = this.cv.clientHeight;
     if (!w || !h) return;
     if (this.cv.width !== Math.round(w * dpr) || this.cv.height !== Math.round(h * dpr)) { this.cv.width = Math.round(w * dpr); this.cv.height = Math.round(h * dpr); this.columns = []; }
-    this.step(dt); this.c.setTransform(dpr, 0, 0, dpr, 0, 0); this.c.globalAlpha = 1; this.c.globalCompositeOperation = 'source-over';
+    for (let left = dt; left > 0; left -= .034) this.step(Math.min(left, .034)); this.c.setTransform(dpr, 0, 0, dpr, 0, 0); this.c.globalAlpha = 1; this.c.globalCompositeOperation = 'source-over';
     this[this.style](this.c, w, h, this.q, dt);
+    if (this.q.flash > .02) { const c = this.c, g = c.createRadialGradient(w / 2, h * .42, 0, w / 2, h * .42, Math.max(w, h) * .75); g.addColorStop(0, rgb(this.q, 1, .34 * Math.min(1, this.q.flash))); g.addColorStop(1, rgb(this.q, 1, 0)); c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over'; }
   }
+  // WebGL picture of the current pose, or null when it is not available (the 2D version is drawn instead)
+  gl(name, p, w, h, o) {
+    const s = window.VoltoScene && window.VoltoScene(); if (!s) return null;
+    const px = this.cv.width / w * this.scale * this.Q.px, probe = ++this.frames > 4 && (this.frames < 11 || this.frames % 45 < 3), t0 = performance.now();      // skip the first frames: building the model is not a frame
+    try { const im = s.render(name, p, Math.max(2, Math.round(w * px)), Math.max(2, Math.round(h * px)), Object.assign({ t: this.t, level: this.level }, o)); this.c.imageSmoothingQuality = 'high'; if (probe) { s.finish(); this.cost(performance.now() - t0); } return im; }
+    catch (e) { window.VoltoScene.reset(e); return null; }
+  }
+  light(p, close) {
+    const s = window.VoltoScene && window.VoltoScene(); if (s) try { return s.luminance(this.shape, p, W, H, { t: this.t, close }); } catch (e) { window.VoltoScene.reset(e); }
+    return this.head.render(p, paintLight);
+  }
+  picture(c, w, h, p, name, mode) { const im = this.gl(name, p, w, h, { mode }); if (im) c.drawImage(im, 0, 0, w, h); return !!im; }
+  real(c, w, h, p) { if (!this.picture(c, w, h, p, this.shape, 0)) this.marble2d(c, w, h, p); }
+  feo(c, w, h, p) { if (!this.picture(c, w, h, p, 'feo', 0)) this.cat2d(c, w, h, p); }
+  nano(c, w, h, p) { if (!this.picture(c, w, h, p, 'nano', 0)) this.cat2d(c, w, h, p); }
+  cat(c, w, h, p) { if (!this.picture(c, w, h, p, 'cat', 0)) this.cat2d(c, w, h, p); }
+  marble(c, w, h, p) { if (!this.picture(c, w, h, p, this.shape, 2)) this.marble2d(c, w, h, p); }
   box(w, h) { const k = Math.min(w / (W * 0.92), h / (H * 1.0)); return { k, x: w / 2 - W * k / 2, y: h / 2 - H * k / 2 }; }
   toImage(lum, map) {
     const d = this.img.data; for (let i = 0, o = 0; i < lum.length; i++, o += 4) map(lum[i], d, o, i);
@@ -217,14 +347,14 @@ class Face {
     }
   }
   matrix(c, w, h, p, dt) {
-    const lum = this.head.render(p, paintLight), b = this.box(w, h), ch = Math.max(6, Math.round(Math.min(w, h * 0.8) / 66)), cw = Math.max(4, Math.round(ch * 0.66));
+    const lum = this.light(p, true), b = this.box(w, h), ch = Math.max(6, Math.round(Math.min(w, h * 0.8) / 66 * this.Q.cell)), cw = Math.max(4, Math.round(ch * 0.66));
     this.buildAtlas(cw, ch, p);
     c.fillStyle = '#000'; c.fillRect(0, 0, w, h);
     this.toImage(lum, (l, d, o) => { d[o] = p.r * 0.5; d[o + 1] = p.g * 0.5; d[o + 2] = p.b * 0.5; d[o + 3] = Math.min(255, l * 175); });
     c.imageSmoothingEnabled = true; c.drawImage(this.small, b.x, b.y, W * b.k, H * b.k);
     const cols = Math.ceil(w / cw), rows = Math.ceil(h / ch);
     while (this.columns.length < cols) this.columns.push({ y: Math.random() * rows * 1.6 - rows * 0.4, v: 6 + Math.random() * 16, len: 8 + Math.random() * 26, seed: Math.random() * 1e4 | 0 });
-    const tick = Math.floor(this.t * 7), d = 2;
+    const tick = Math.floor(this.t * 7), d = 2, cells = this.cells && this.cells.length === cols * rows * 2 ? this.cells.fill(0) : this.cells = new Uint8Array(cols * rows * 2);
     for (let i = 0; i < cols; i++) {
       const col = this.columns[i]; col.y += col.v * dt * (0.4 + p.energy * 1.5);
       if (col.y - col.len > rows) { col.y = -Math.random() * 20; col.v = 6 + Math.random() * 16; col.len = 8 + Math.random() * 26; }
@@ -237,29 +367,33 @@ class Face {
         if (dist >= 0 && dist < 1) v += l > 0 ? 0.2 : 0.4;
         if (v < 0.05) continue;
         const cell = col.seed + j * 31 + ((col.seed + j * 7) % 5 === 0 ? tick : 0), gi = cell % GLYPHS.length, si = clamp(Math.floor(v * SHADES), 0, SHADES - 1);
-        c.drawImage(this.atlas, gi * cw * d, si * ch * d, cw * d, ch * d, i * cw, j * ch, cw, ch);
+        cells[(j * cols + i) * 2] = gi + 1; cells[(j * cols + i) * 2 + 1] = si;
       }
     }
+    // One picture from the GPU instead of thousands of small ones; without WebGL the old way still works
+    const sc = window.VoltoScene && window.VoltoScene(); let im = null; if (sc) try { im = sc.glyphs(this.atlas, this.atlasKey, cells, cols, rows, GLYPHS.length, SHADES, cw * cols * this.cv.width / w, ch * rows * this.cv.width / w); } catch (e) { window.VoltoScene.reset(e); }
+    if (im) c.drawImage(im, 0, 0, cw * cols, ch * rows);
+    else for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const g = cells[(j * cols + i) * 2]; if (g) c.drawImage(this.atlas, (g - 1) * cw * d, cells[(j * cols + i) * 2 + 1] * ch * d, cw * d, ch * d, i * cw, j * ch, cw, ch); }
   }
   hologram(c, w, h, p) {
-    const lum = this.head.render(p, paintLight), b = this.box(w, h), cx = w / 2, t = this.t;
+    const R = 70 + p.r * 0.35, G = 150 + p.g * 0.35, im = this.gl(this.shape, p, w, h, { mode: 1, bare: true, holo: [R / 255, G / 255, 1, 1] }), b = im ? { x: 0, y: 0 } : this.box(w, h), cx = w / 2, t = this.t;
     c.fillStyle = '#02060d'; c.fillRect(0, 0, w, h);
     const g = c.createLinearGradient(0, h, 0, 0); g.addColorStop(0, 'rgba(70,170,255,.35)'); g.addColorStop(0.8, 'rgba(70,170,255,0)');
     c.fillStyle = g; c.beginPath(); c.moveTo(cx - w * 0.07, h); c.lineTo(cx + w * 0.07, h); c.lineTo(cx + w * 0.42, 0); c.lineTo(cx - w * 0.42, 0); c.fill();
-    const R = 70 + p.r * 0.35, G = 150 + p.g * 0.35;
-    this.toImage(lum, (l, d, o) => { d[o] = R * Math.min(1.3, l + 0.2); d[o + 1] = G * Math.min(1.1, l + 0.3); d[o + 2] = 255; d[o + 3] = Math.min(255, l * 245); });
+    if (!im) this.toImage(this.head.render(p, paintLight), (l, d, o) => { d[o] = R * Math.min(1.3, l + 0.2); d[o + 1] = G * Math.min(1.1, l + 0.3); d[o + 2] = 255; d[o + 3] = Math.min(255, l * 245); });
+    const src = im || this.small, sw = src.width, dw = im ? w : W * b.k, dh = im ? h : H * b.k;
     c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.88 + 0.12 * Math.sin(t * 31) * Math.sin(t * 7);
-    const slices = 40, sh = H / slices;
+    const slices = 48, sh = src.height / slices;
     for (let i = 0; i < slices; i++) {
       const off = Math.sin(i * 0.5 + t * 2) * 0.6 + (Math.random() < 0.006 + p.glitch * 0.18 ? (Math.random() - 0.5) * 34 : 0);
-      c.drawImage(this.small, 0, i * sh, W, sh, b.x + off, b.y + i * sh * b.k, W * b.k, sh * b.k + 0.6);
+      c.drawImage(src, 0, i * sh, sw, sh, b.x + off, b.y + i * dh / slices, dw, dh / slices + 0.6);
     }
-    c.globalAlpha = 0.14; c.drawImage(this.small, b.x - 9, b.y, W * b.k, H * b.k); c.drawImage(this.small, b.x + 9, b.y, W * b.k, H * b.k);
+    c.globalAlpha = 0.14; c.drawImage(src, b.x - 9, b.y, dw, dh); c.drawImage(src, b.x + 9, b.y, dw, dh);
     c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = 'rgba(2,6,13,.5)';
     for (let y = (t * 14) % 4; y < h; y += 4) c.fillRect(0, y, w, 1.6);
     const sy = (t * 90) % (h * 1.5); c.fillStyle = 'rgba(150,220,255,.10)'; c.fillRect(0, sy, w, 26);
   }
-  marble(c, w, h, p) {
+  marble2d(c, w, h, p) {
     const lum = this.head.render(p, paintStone), b = this.box(w, h);
     const g = c.createRadialGradient(w * 0.42, h * 0.4, 20, w / 2, h / 2, Math.max(w, h) * 0.75); g.addColorStop(0, '#3a3630'); g.addColorStop(1, '#0c0b0a');
     c.fillStyle = g; c.fillRect(0, 0, w, h);
@@ -271,12 +405,13 @@ class Face {
     c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.filter = `blur(${(b.k * 0.55).toFixed(1)}px)`; c.drawImage(this.small, b.x, b.y, W * b.k, H * b.k); c.filter = 'none';
   }
   wireframe(c, w, h, p) {
-    const hd = this.head, b = this.box(w, h); hd.sculpt(p); hd.project(p);
+    const hd = this.head, b = this.box(w, h); if (!(window.VoltoScene && window.VoltoScene())) { hd.sculpt(p); hd.project(p); }
     const X = k => b.x + hd.px[k] * b.k, Y = k => b.y + hd.py[k] * b.k + (p.glitch > 0.1 && Math.random() < p.glitch * 0.01 ? (Math.random() - 0.5) * 24 : 0);
     c.fillStyle = '#0a0014'; c.fillRect(0, 0, w, h);
     c.strokeStyle = 'rgba(255,40,190,.28)'; c.lineWidth = 1; c.beginPath();
     const hz = h * 0.72; for (let i = -14; i <= 14; i++) { c.moveTo(w / 2 + i * 16, hz); c.lineTo(w / 2 + i * w * 0.16, h); }
     for (let i = 0; i < 9; i++) { const y = hz + (h - hz) * Math.pow((i + (this.t * p.energy) % 1) / 9, 2.2); c.moveTo(0, y); c.lineTo(w, y); } c.stroke();
+    const im = this.gl(this.shape, p, w, h, { mode: 3, bare: true }); if (im) { c.shadowColor = rgb(p, 1, .8); c.shadowBlur = 0; c.drawImage(im, 0, 0, w, h); c.globalCompositeOperation = 'lighter'; c.filter = 'blur(6px)'; c.globalAlpha = .55; c.drawImage(im, 0, 0, w, h); c.filter = 'none'; c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; return; }
     const run = (start, n, step) => { let pen = false; for (let i = 0, k = start; i < n; i++, k += step) { if (!hd.mask[k]) { pen = false; continue; } if (pen) c.lineTo(X(k), Y(k)); else c.moveTo(X(k), Y(k)); pen = true; } };
     c.shadowBlur = 0; c.strokeStyle = rgb(p, 1, 0.42); c.beginPath();
     for (let j = 4; j < GH; j += 8) run(j * GW, GW, 1);
@@ -331,7 +466,7 @@ class Face {
     }
     c.globalCompositeOperation = 'source-over';
   }
-  cat(c, w, h, p) {
+  cat2d(c, w, h, p) {
     const k = Math.min(w, h) / 420, t = this.t; c.fillStyle = '#14121a'; c.fillRect(0, 0, w, h);
     c.save(); c.translate(w / 2 + p.yaw * 50 * k, h / 2 + 34 * k + p.pitch * 40 * k); c.rotate(p.roll); c.scale(k, k); c.lineJoin = c.lineCap = 'round';
     const fur = '#4a4654', dark = '#332f3b', acc = rgb(p, 1), flat = clamp(-p.bo * 0.7 + p.glitch * 0.4, 0, 1), px = p.yaw * 40;
@@ -365,7 +500,7 @@ class Face {
   // Picture pack: cross-fades one image per expression, falling back to idle.
   portrait(c, w, h, p) {
     c.fillStyle = '#0b0b0d'; c.fillRect(0, 0, w, h);
-    const pick = e => this.images[e] || this.images.idle, put = (im, a) => {
+    const pick = e => this.images[e] || this.images[BASIC[e]] || this.images.idle, put = (im, a) => {
       if (!im || a <= 0) return; const z = 1.03 + 0.012 * Math.sin(this.t * 0.8), k = Math.min(w / im.width, h / im.height) * z;
       c.globalAlpha = a; c.drawImage(im, w / 2 - im.width * k / 2 + this.q.yaw * 14, h / 2 - im.height * k / 2, im.width * k, im.height * k); c.globalAlpha = 1;
     };
@@ -373,7 +508,9 @@ class Face {
     if (this.fade < 1) put(pick(this.prevExpr), 1); put(pick(this.expr), this.fade);
   }
 }
-Face.STYLES = ['matrix', 'hologram', 'wireframe', 'marble', 'eye', 'wave', 'cat', 'portrait'];
+Face.STYLES = ['real', 'feo', 'nano', 'cat', 'matrix', 'hologram', 'wireframe', 'marble', 'eye', 'wave', 'portrait'];
+Face.HUMAN = ['real', 'matrix', 'hologram', 'wireframe', 'marble'];
+Face.QUALITIES = ['auto', ...STEPS]; Face.EMOTIONS = Object.keys(EMOTION); Face.PORTRAITS = Object.keys(EXPRESSIONS).filter(e => !BASIC[e]);
 Face.EXPRESSIONS = Object.keys(EXPRESSIONS);
 Face.SHAPES = Object.keys(SHAPES);
 window.Face = Face;

@@ -1,7 +1,7 @@
 {
   "name": "volto",
-  "version": "0.1.0",
-  "description": "A live face for Claude Code: a separate window that mirrors the conversation and reacts to it in real time.",
+  "version": "0.4.0",
+  "description": "A live face for Claude Code that never lies: it reacts to real events, shows doubt, and smiles only when tests pass.",
   "author": {
     "name": "Alessio Moraschini"
   },

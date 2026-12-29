@@ -1,0 +1,64 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Volto mood tests</title><pre id="out"></pre>
+<script src="../web/face.js"></script><script src="../web/mood.js"></script><script>
+/* Open in a browser: does the face ever claim more than the facts allow? */
+let bad = 0, n = 0; const say = s => { out.textContent += s + '\n'; console.log('MOOD ' + s); }, eq = (what, got, want) => { n++; if (got !== want) { bad++; say(`BAD ${what}: ${got}, expected ${want}`); } };
+const make = () => new VoltoMood({ gesture() {}, speak() {}, hush() {} }), run = (m, s) => { let r; for (let i = 0; i < s * 20; i++) r = m.tick(.05); return r; }, SMILE = ['happy', 'eureka'];
+const test = (m, id, r, cmd) => { m.start({ id, name: 'Bash', kind: 'test', cmd: cmd || 'npm test' }); eq('tests running', run(m, .2).expr, 'waiting'); m.result({ id, ok: true, fail: 0, pass: 0, ...r }); return run(m, .2); };
+const edit = (m, id) => { m.start({ id, name: 'Edit', kind: '', file: 'a.js' }); m.result({ id, ok: true, fail: 0, pass: 0 }); }, RED = { ok: false, fail: 2, pass: 40 }, GREEN = { pass: 42 };
+let m = make(), r;
+
+eq('no signal', run(m, 300).expr, 'idle');
+m.say('Fatto, funziona tutto!'); eq('claim with no proof', run(m, .2).expr, 'speaking'); m.stop(); eq('then neutral', run(m, 20).expr, 'idle');
+edit(m, 1); m.say('Fatto.'); eq('changed, not tested', run(m, .2).expr, 'doubt'); m.stop(); r = run(m, 60); eq('stays puzzled', r.expr, 'doubt'); eq('has a reason', /1 file/.test(r.why), true);
+eq('green after the change', test(m, 2, GREEN).expr, 'happy'); m.stop(); eq('rest on green', run(m, 9).expr, 'happy');
+edit(m, 3); m.stop(); eq('green is stale after a change', run(m, 9).expr, 'doubt');
+eq('red', test(m, 4, RED).expr, 'error'); m.say('Tutti i test passano.'); run(m, 4); r = run(m, .1); eq('claim against a red test', r.expr, 'doubt'); eq('names the red test', /2 test/.test(r.why), true); run(m, 4);
+eq('smaller green elsewhere', SMILE.includes(test(m, 5, { pass: 3 }, 'npm test other').expr), false); m.stop(); eq('still red', run(m, 9).expr, 'error');
+eq('red to green', test(m, 6, GREEN).expr, 'eureka');
+const T = (m, cmd, r, dir) => { m.start({ id: 'x', name: 'Bash', kind: 'test', cmd, dir: dir || '/p' }); m.result({ id: 'x', ok: true, fail: 0, pass: 0, ...r }); return run(m, .2); };
+m = make(); T(m, 'pytest', { fail: 1, pass: 1 }); eq('another suite, more tests', SMILE.includes(T(m, 'npm test', GREEN).expr), false);
+m = make(); T(m, 'npm test', RED, '/api'); eq('same command, other folder', SMILE.includes(T(m, 'npm test', GREEN, '/web').expr), false); eq('same folder', T(m, 'npm test', GREEN, '/api').expr, 'eureka');
+m = make(); T(m, 'a', RED); T(m, 'b', RED); T(m, 'b', GREEN); m.stop(); eq('two red, one fixed', run(m, 9).expr, 'error');
+m = make(); T(m, 'npm test', RED); r = T(m, 'npm test', { pass: 40 }); eq('fewer tests than before', r.expr, 'doubt'); eq('says so', /40.*42/.test(r.why), true);
+m = make(); T(m, 'pytest a.py', { fail: 1, pass: 1 }); eq('whole suite answers one file', T(m, 'pytest', { pass: 9 }).expr, 'eureka'); T(m, 'pytest', RED); eq('one file does not answer the suite', SMILE.includes(T(m, 'pytest a.py', { pass: 2 }).expr), false);
+m = make(); eq('still running in the background', SMILE.includes(T(m, 'npm test', { pass: 9, background: true }).expr), false); m.say('Fatto.'); eq('claim on an unknown outcome', run(m, .1).expr, 'doubt');
+m = make(); eq('broken build behind a pipe', T(m, 'mvn test', { pass: 9, broken: true }).expr, 'error');
+m = make(); T(m, 'npm test', GREEN); m.start({ id: 1, name: 'Bash', kind: 'build', file: 'command:1' }); m.result({ id: 1, ok: true }); m.stop(); eq('change hidden in a build', run(m, 9).expr, 'doubt');
+m = make(); T(m, 'npm test', GREEN); m.start({ id: 1, name: 'Agent', agent: true }); m.result({ id: 1, ok: true }); m.stop(); r = run(m, 9); eq('an agent worked after the tests', r.expr, 'doubt'); eq('and it is named', /agent/.test(r.why), true);
+m = make(); m.say('Forse è il fuso orario.'); run(m, 5); T(m, 'npm test', GREEN); m.stop(); eq('a green settles earlier doubts', run(m, 9).expr, 'happy'); m.say('Non è provato su Mac.'); m.stop(); eq('not later ones', run(m, 60).expr, 'doubt');
+m = make(); m.recall('Non sono sicuro che basti.'); eq('doubt from before the window', run(m, 1).expr, 'doubt');
+m = make(); m.start({ id: 1, name: 'Bash', kind: 'test', cmd: 'x' }, true); eq('opened while tests run', run(m, 1).expr, 'waiting'); m.heard(); eq('old turn over', run(m, 1).expr, 'idle');
+m = make(); T(m, 'npm test', GREEN); m.hear('È morta mia nonna.'); m.say('Mi dispiace tanto.'); m.stop(); eq('green tests do not cheer up sad news', run(m, 30).expr, 'sad'); m.hear('Riprendiamo.'); m.stop(); eq('until you move on', run(m, 9).expr, 'happy');
+m = make(); m.hear('Grazie, ma non funziona'); eq('thanks, but', run(m, .2).expr, 'listening');
+m = make(); eq('exit 0 but failures printed', test(m, 1, { fail: 1, pass: 3 }).expr, 'error');
+m = make(); eq('unreadable outcome', test(m, 1, {}).expr, 'doubt');
+m = make(); m.start({ id: 1, name: 'Bash', kind: 'test', cmd: 'x' }); edit(m, 2); m.result({ id: 1, ok: true, fail: 0, pass: 9 }); m.stop(); eq('changed while tests ran', run(m, 9).expr, 'doubt');
+m = make(); m.start({ id: 1, name: 'Bash', kind: '' }); eq('working', run(m, .2).expr, 'determined'); m.result({ id: 1, ok: false }); eq('one error is no tragedy', run(m, .2).expr, 'concerned'); r = run(m, .1); eq('mild', r.k < .7, true);
+m.start({ id: 2, name: 'Bash' }); m.result({ id: 2, ok: false, denied: true }); eq('refused', run(m, .2).expr, 'listening');
+m = make(); m.ask(); eq('waits for you', run(m, 60).expr, 'asking');
+m = make(); m.start({ id: 1, name: 'Bash', kind: 'test', cmd: 'x' }, true); m.result({ id: 1, ...RED }, true); eq('window opened late', run(m, 1).expr, 'error');
+m = make(); m.start({ id: 1, name: 'Bash', kind: 'build' }); m.result({ id: 1, ok: true }); m.stop(); eq('a build is not a test', run(m, 9).expr, 'idle');
+m = make(); m.say('Non sono sicuro che basti.'); eq('says it is unsure', run(m, .2).expr, 'doubt'); m.stop(); eq('doubt remains', run(m, 60).expr, 'doubt'); m.hear('ok, prova'); m.stop(); eq('until you answer', run(m, 9).expr, 'idle');
+m = make(); m.say('Vuoi che lo pubblichi?'); m.stop(); eq('question', run(m, 9).expr, 'asking');
+m = make(); m.hear('È morto mio nonno.'); eq('sad news', run(m, .2).expr, 'sad'); m.hear('È morto il processo.'); eq('dead process', run(m, .2).expr, 'listening'); m.hear('Sarebbe perfetto se funzionasse'); eq('a wish is no praise', run(m, .2).expr, 'listening');
+
+m = make(); m.calling(true); eq('in a call', run(m, 1).expr, 'listening'); m.start({ id: 1, name: 'Bash', kind: 'test', cmd: 'x', dir: '/p' }); m.tone('Ahahah che ridere'); eq('laughs along', run(m, .2).expr, 'amused'); r = run(m, 5); eq('talk does not cancel the running test', r.expr, 'waiting'); eq('the laugh lingers', r.under && r.under.expr, 'amused');
+m.result({ id: 1, ok: true, pass: 3, fail: 0 }); eq('and its result still counts', run(m, .2).expr, 'happy'); m.stop(); m.calling(false);
+m = make(); m.calling(true); m.tone('ciao Claude'); run(m, 5); eq('a spoken hello starts no work', run(m, 9).expr, 'listening'); m.hear('controlla il log', true); eq('a forwarded sentence does', run(m, .1).expr, 'thinking'); m.end(); m.activity('idle'); eq('call over', m.call, false);
+m = make(); T(m, 'npm test', RED); run(m, 5); m.start({ id: 1, name: 'Read' }); r = run(m, .2); eq('works, still worried', r.expr + ' ' + (r.under && r.under.expr), 'reading error'); m.say('Che bello!'); r = run(m, .1); eq('no cheering over red', r.expr, 'tender'); m.tone('Ahahah'); run(m, 5); eq('laughing does not hide red', run(m, .1).under.expr, 'error');
+m = make(); m.say('Che bello, funziona!'); eq('joy proves nothing', SMILE.includes(run(m, .1).expr), false);
+m = make(); m.tone('Ahahah ma dai, che ridere'); eq('a but does not stop a laugh', run(m, .1).expr, 'amused');
+m = make(); m.tone('Che palle, sono stanco'); eq('upset user', run(m, .1).expr, 'concerned'); eq('fades to neutral', (run(m, 200).under || {}).expr, undefined);
+m = make(); T(m, 'npm test', RED); m.start({ id: 1, name: 'Edit', kind: '', file: 'a.js' }); m.start({ id: 2, name: 'Bash', kind: 'test', cmd: 'npm test', dir: '/p' }); m.result({ id: 1, ok: true, fail: 0, pass: 0 }); m.result({ id: 2, ok: true, ...GREEN, fail: 0 }); eq('edit and test asked together', run(m, .2).expr, 'eureka');
+m = make(); m.start({ id: 2, name: 'Bash', kind: 'test', cmd: 'npm test', dir: '/p' }); m.start({ id: 1, name: 'Edit', kind: '', file: 'a.js' }); m.result({ id: 2, ok: true, ...GREEN, fail: 0 }); m.result({ id: 1, ok: true, fail: 0, pass: 0 }); m.stop(); run(m, 6); eq('edit asked after the test', run(m, .2).expr, 'doubt');
+{ // the real voice sets the pace
+  const f = new Face(document.createElement('canvas')), v = new VoltoMood(f), go = (sec, level) => { let open = 0; for (let i = 0; i < sec * 30; i++) { f.sound(level && level * (.6 + .4 * Math.sin(i))); r = v.tick(1 / 30); f.set(r.expr, r.k, r.under); f.step(1 / 30); if (i > 15) open = Math.max(open, f.q.mopen); } return open; };
+  v.calling(true); go(1, 0); v.say('Allora, questa è una risposta piuttosto lunga. '.repeat(12), true); eq('text alone: mouth shut', go(3, 0) < .1, true); eq('and it says it listens', r.expr, 'listening');
+  eq('voice: mouth opens', go(3, .4) > .35, true); eq('voice: speaking', r.expr, 'speaking'); go(.5, 0); eq('voice over, long text left: mouth shut', go(1, 0) < .1, true); go(3, 0); eq('and the rest is dropped', v.cues.length + ' ' + r.expr, '0 listening');
+  eq('voice without text still moves', go(2, .4) > .3, true); eq('a quiet voice is enough', go(3, 0) < .1 && go(4, .12) > .3, true); v.calling(false); eq('call over', f.meter, null); }
+for (const [s, want] of [['Ahahah, bella questa.', 'amused'], ['Mi dispiace molto.', 'regret'], ['Che meraviglia!', 'delight'], ['Ciao Ale!', 'warm'], ['Perfetto 😂', 'amused'], ['Ho trovato un bug nel parser.', 'alert'], ['I found a race condition in the cache.', 'alert'], ['Non ci sono bug.', null], ['Nessun errore trovato.', null], ['Trovata la causa: il fuso orario.', 'lead'], ['Non ho ancora trovato la causa.', 'doubt'],
+  ['Non è ancora provato su Mac.', 'unproven'], ['It should work now.', 'unproven'], ["I haven't tested it.", 'unproven'], ["It doesn't work.", 'alert'], ['Purtroppo non funziona.', 'alert'], ['Se trovi un bug, dimmelo.', null], ['Il file contiene tre funzioni.', null], ['Attenzione al limite.', 'caution'],
+  ['Ho sbagliato io.', 'sorry'], ['Abbiamo perso i dati del cliente.', 'alarmed'], ['The word "maybe" is matched.', null], ['Fixed.', 'claim'], ['Not fixed yet.', null], ['Forse è il fuso orario.', 'doubt']]) { const d = VoltoMood.read(s); eq(s, d && d.kind, want); }
+say(`${n - bad}/${n} passed`);
+if (window.REAL) { const by = {}; for (const t of REAL) for (const s of VoltoMood.sentences(t)) { const d = VoltoMood.read(s), k = d ? d.kind : 'plain'; (by[k] = by[k] || []).push(s); } for (const k in by) say(k + ' ' + by[k].length + (k === 'plain' ? '' : ': ' + by[k].slice(0, 7).map(s => s.slice(0, 95)).join(' | '))); }
+</script>
