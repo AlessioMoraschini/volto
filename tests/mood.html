@@ -51,6 +51,13 @@ m = make(); m.tone('Ahahah ma dai, che ridere'); eq('a but does not stop a laugh
 m = make(); m.tone('Che palle, sono stanco'); eq('upset user', run(m, .1).expr, 'concerned'); eq('fades to neutral', (run(m, 200).under || {}).expr, undefined);
 m = make(); T(m, 'npm test', RED); m.start({ id: 1, name: 'Edit', kind: '', file: 'a.js' }); m.start({ id: 2, name: 'Bash', kind: 'test', cmd: 'npm test', dir: '/p' }); m.result({ id: 1, ok: true, fail: 0, pass: 0 }); m.result({ id: 2, ok: true, ...GREEN, fail: 0 }); eq('edit and test asked together', run(m, .2).expr, 'eureka');
 m = make(); m.start({ id: 2, name: 'Bash', kind: 'test', cmd: 'npm test', dir: '/p' }); m.start({ id: 1, name: 'Edit', kind: '', file: 'a.js' }); m.result({ id: 2, ok: true, ...GREEN, fail: 0 }); m.result({ id: 1, ok: true, fail: 0, pass: 0 }); m.stop(); run(m, 6); eq('edit asked after the test', run(m, .2).expr, 'doubt');
+{ // how a face changes
+  const steps = (f, s) => { for (let i = 0; i < s * 60; i++) f.step(1 / 60); }, face = () => { const f = new Face(document.createElement('canvas')); steps(f, 2); return f; };
+  const when = (x, k, share) => { const f = face(), g = face(), a = f.p[k]; g.set(x, 1); steps(g, 5); f.set(x, 1); for (let i = 0; i < 300; i++) { f.step(1 / 60); if (Math.abs(f.p[k] - a) >= share * Math.abs(g.p[k] - a)) return i / 60; } return 9; };
+  const eyes = when('happy', 'squint', .5), lips = when('happy', 'curve', .5), head = when('sad', 'pitch', .5), quick = when('surprised', 'open', .7), slow = when('sad', 'open', .7);
+  eq('a smile starts in the eyes', eyes + .08 < lips && lips < .6, true); eq('surprise is faster than sorrow', quick < slow * .7 && slow < 1 && head < 1.2, true);
+  const f = face(), odd = []; f.set('happy', 1); steps(f, 5); eq('the smile arrives in full', Math.abs(f.p.curve - f.goal.curve) < .03 && f.p.curve > 1.1, true);
+  for (const e of Face.EMOTIONS) for (const x of Face.EXPRESSIONS) { f.emotion = e; f.set(x, 1); for (let i = 0; i < 40; i++) { f.step(.034); if (Object.values(f.q).some(v => !Number.isFinite(v) || Math.abs(v) > 300)) odd.push(x); } } eq('every face is stable', odd.length, 0); }
 { // the real voice sets the pace
   const f = new Face(document.createElement('canvas')), v = new VoltoMood(f), go = (sec, level) => { let open = 0; for (let i = 0; i < sec * 30; i++) { f.sound(level && level * (.6 + .4 * Math.sin(i))); r = v.tick(1 / 30); f.set(r.expr, r.k, r.under); f.step(1 / 30); if (i > 15) open = Math.max(open, f.q.mopen); } return open; };
   v.calling(true); go(1, 0); v.say('Allora, questa è una risposta piuttosto lunga. '.repeat(12), true); eq('text alone: mouth shut', go(3, 0) < .1, true); eq('and it says it listens', r.expr, 'listening');

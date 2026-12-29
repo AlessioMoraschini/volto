@@ -206,6 +206,13 @@ const WORK = ['idle', 'sleep', 'listening', 'thinking', 'speaking', 'asking', 'd
 const UNDER = { bi: 1, bo: 1, curve: 1, squint: .8, sneer: 1, asym: .45, skew: .6, roll: .7, pitch: .45, open: .5, mopen: .35, tear: 1, dilate: 1, energy: .5 };
 const LIMIT = { bi: [-1.4, 1.6], bo: [-1.2, 1.4], curve: [-1.4, 1.4], squint: [0, 1.25], mopen: [0, .95], open: [.02, 1.5], mw: [.66, 1.36], pitch: [-.3, .32], roll: [-.32, .32], yaw: [-.4, .4], glitch: [0, 1], tear: [0, 1], sneer: [0, 1], asym: [-1.4, 1.4], skew: [-1.2, 1.2] };
 const AGAIN = { sad: 'sigh', sorry: 'sigh', happy: 'bounce', doubt: 'tilt', error: 'shake', tender: 'slowblink', concerned: 'brows' };       // a feeling that lasts keeps moving
+// A face does not change all at once: eyes first, then brows, mouth and head. [delay in seconds, stiffness, damping]
+const PACE = {};
+for (const [keys, pace] of [['gx gy', [0, 150, 19]], ['open squint dilate', [.03, 140, 18]], ['bi bo asym sneer tear', [.08, 105, 16]], ['curve skew mopen mw', [.16, 75, 14]], ['yaw pitch roll', [.2, 48, 11]]]) for (const k of keys.split(' ')) PACE[k] = pace;
+// Shocks are quick, sorrow and tenderness come slowly
+const TEMPO = { surprised: 1.6, alarmed: 1.6, alert: 1.4, eureka: 1.4, error: 1.3, amused: 1.15, sad: .6, sorry: .65, tender: .7, sleep: .5, concerned: .8 };
+// Seconds between blinks: [least, most]
+const BLINKS = { surprised: [4, 7], alarmed: [4, 7], alert: [4, 8], reading: [3, 7], sad: [3.5, 7], concerned: [1.2, 3.2], error: [1.2, 3], frustrated: [2.5, 6] };
 // Strands are what costs: hair scales their number (fewer ones are wider), px the resolution, fps the frames per second
 const QUALITY = {
   minimum: { hair: .18, px: .55, dpr: 1, fps: 20, shadow: 512, aa: false, lite: true, cell: 1.5 },
@@ -222,7 +229,7 @@ const REST = [0, 0];
 class Face {
   constructor(canvas) {
     this.cv = canvas; this.c = canvas.getContext('2d'); this.head = new Head('neutral');
-    this.p = { ...NEUTRAL }; this.v = {}; for (const k in NEUTRAL) this.v[k] = 0; this.k = 1; this.moves = []; this.shape = 'neutral'; this.expr = 'idle'; this.style = 'matrix'; this.talk = 0; this.t = 0; this.blink = 0; this.nextBlink = 2;
+    this.p = { ...NEUTRAL }; this.v = {}; for (const k in NEUTRAL) this.v[k] = 0; this.k = 1; this.moves = []; this.shape = 'neutral'; this.expr = 'idle'; this.style = 'matrix'; this.talk = 0; this.t = 0; this.age = 9; this.goal = {}; this.look = [0, 0]; this.lookTo = [0, 0]; this.lookEnd = this.nextLook = 0; this.blink = 0; this.nextBlink = 2;
     this.sac = [0, 0]; this.nextSac = 1; this.columns = []; this.images = {}; this.fade = 1; this.scale = 1; this.emotion = 'expressive'; this.under = null; this.nextAgain = 6; this.setQuality('auto');
     this.small = document.createElement('canvas'); this.small.width = W; this.small.height = H; this.sc = this.small.getContext('2d');
     this.img = this.sc.createImageData(W, H); this.atlas = null;
@@ -240,12 +247,12 @@ class Face {
     if (this.slow > 3) { if (this.wanted === 'auto' && at > 0) { this.ceiling = at - 1; this.use(STEPS[at - 1]); } else if (this.scale > .55) { this.scale -= .15; this.slow = 0; } }
     else if (this.fast > 5 && this.wanted === 'auto' && at < this.ceiling && !this.talk && !this.moves.length) this.use(STEPS[at + 1]);
   }
-  set(expr, k, under) { this.under = under || null; this.k = k === undefined ? 1 : k; if (EXPRESSIONS[expr] && expr !== this.expr) { this.prevExpr = this.expr; this.expr = expr; this.fade = 0; } }
+  set(expr, k, under) { this.under = under || null; this.k = k === undefined ? 1 : k; if (EXPRESSIONS[expr] && expr !== this.expr) { this.prevExpr = this.expr; this.expr = expr; this.fade = 0; this.age = 0; if (!WORK.includes(expr) && this.blink < .1 && !(TEMPO[expr] > 1.3)) this.blink = 1; } }
   setStyle(style, shape) { if (Face.STYLES.includes(style)) this.style = style; this.shape = SHAPES[shape] ? shape : 'neutral'; this.head.setShape(shape); }
   gesture(name, k) { if (GESTURES[name] && this.moves.length < 3) this.moves.push({ g: GESTURES[name], t: 0, k: (k || 1) * EMOTION[this.emotion][2] }); }
   hush() { this.talk = 0; this.lips = null; }
   /** Loudness of the real voice, 0 to 1. From the first one on, the mouth follows the sound and the text only gives its shapes. */
-  sound(v) { const m = this.meter || (this.meter = { v: 0, env: 0, top: .25, quiet: 9, on: false, spoke: false, at: 0 }); if (!m.at) this.hush(); m.v = v; m.at = this.t + .001; }
+  sound(v) { const m = this.meter || (this.meter = { v: 0, env: 0, slow: 0, push: 0, top: .25, quiet: 9, on: false, spoke: false, at: 0 }); if (!m.at) this.hush(); m.v = v; m.at = this.t + .001; }
   /** The words being said aloud. */
   script(text) { if (!this.meter) return; const m = this.meter, old = m.quiet < .6 && this.lips; m.spoke = m.on; this.speak(text.length / 15, text); this.talk = 0; if (old && this.lips) { const by = old.keys[old.keys.length - 1][0] + 4; this.lips = { ...old, keys: old.keys.concat(this.lips.keys.map(k => [k[0] + by, k[1]])) }; } }
   listen(dt) {
@@ -274,21 +281,29 @@ class Face {
   }
 
   step(dt) {
-    const t = this.t += dt, p = this.p, v = this.v, e0 = EXPRESSIONS[this.expr], [work, feel, , left] = EMOTION[this.emotion], gain = this.k * (WORK.includes(this.expr) ? work : feel), u = this.under, e1 = u && EXPRESSIONS[u.expr], uk = u ? u.k * left : 0;
+    const t = this.t += dt, p = this.p, v = this.v, e0 = EXPRESSIONS[this.expr], [work, feel, , left] = EMOTION[this.emotion], gain = this.k * (WORK.includes(this.expr) ? work : feel), u = this.under, e1 = u && EXPRESSIONS[u.expr], uk = u ? u.k * left : 0, tempo = TEMPO[this.expr] || 1; this.age += dt;
     for (const k in p) {                              // springs: a slight overshoot makes changes feel alive
       const n = NEUTRAL[k], color = k.length === 1 && k !== 'k'; let goal = e0[k] === undefined ? n : color ? e0[k] : n + (e0[k] - n) * gain;
       if (e1 && e1[k] !== undefined) goal += color ? (e1[k] - goal) * Math.min(.7, uk) : (e1[k] - n) * uk * (UNDER[k] || 0);
       const m = LIMIT[k]; if (m) goal = clamp(goal, m[0], m[1]);
-      const K = color ? 14 : 110, D = color ? 8 : 15; v[k] += ((goal - p[k]) * K - v[k] * D) * dt; p[k] += v[k] * dt;
+      const [wait, k1, d1] = PACE[k] || [0, 110, 15]; if (!color) { if (this.age * tempo < wait && k in this.goal) goal = this.goal[k]; else this.goal[k] = goal; }
+      const K = color ? 14 : k1 * tempo * tempo, D = color ? 8 : d1 * tempo; v[k] += ((goal - p[k]) * K - v[k] * D) * dt; p[k] += v[k] * dt;
     }
     this.fade = Math.min(1, this.fade + dt * 2.5); this.talk = Math.max(0, this.talk - dt); if (this.meter) this.listen(dt);
-    if (t > this.nextBlink) { this.blink = 1; this.nextBlink = t + 1.8 + Math.random() * 4; }
+    if (t > this.nextBlink) { const [a, b] = BLINKS[this.expr] || [1.8, 5.8]; this.blink = 1; this.nextBlink = t + (Math.random() < .12 ? .28 : a + Math.random() * (b - a)); }
     this.blink = Math.max(0, this.blink - dt * 6);
     if (t > this.nextSac) { this.sac = [(Math.random() - 0.5) * 0.16, (Math.random() - 0.5) * 0.10]     /* small: alive, not a reaction */; this.nextSac = t + 0.6 + Math.random() * 2.2; }
     const q = { ...p }, e = p.energy;                 // live pose = expression + breathing, blinking, talking
     q.yaw += 0.09 * Math.sin(t * 0.5) + 0.03 * e * Math.sin(t * 1.7); q.pitch += 0.035 * Math.sin(t * 0.73); q.roll += 0.02 * Math.sin(t * 0.41);
     q.open *= 1 - Math.sin(this.blink * Math.PI) * 0.96; q.gx += this.sac[0]; q.gy += this.sac[1];
     if (p.scan > .05) { const u = (t * .55) % 1; q.gx += p.scan * (u < .82 ? -.55 + 1.1 * Math.floor(u / .82 * 5) / 4 : .55 - 1.1 * (u - .82) / .18); q.yaw += p.scan * .05 * Math.sin(t * .55 * 6.28); }
+    // Thinking eyes wander from one side to the other; a speaker looks away for a moment in a pause
+    const pause = this.meter && this.meter.rest && this.meter.on; if (t > this.nextLook && (this.expr === 'thinking' || pause)) { this.lookEnd = t + (pause ? .5 : 1.1); this.nextLook = t + 2.6 + Math.random() * 2.6; this.lookTo = this.expr === 'thinking' ? [-1.35, .12] : [Math.random() < .5 ? -.45 : .45, .2]; }
+    for (const i of [0, 1]) this.look[i] += ((t < this.lookEnd ? this.lookTo[i] : 0) - this.look[i]) * Math.min(1, dt * 16); q.gx += this.look[0]; q.gy += this.look[1]; q.yaw += this.look[0] * .1;
+    if (this.meter) {                                 // the stress of the real voice lifts the brows and moves the head
+      const m = this.meter, g = EMOTION[this.emotion][2]; m.slow += (m.env - m.slow) * Math.min(1, dt * 1.6); const s = clamp((m.env - m.slow - .12) * 2.2, 0, 1); m.push += (s - m.push) * Math.min(1, dt * (s > m.push ? 14 : 5));
+      q.bi += .28 * m.push * g; q.bo += .34 * m.push * g; q.open += .07 * m.push * g; q.pitch += .05 * m.push * g;
+    }
     if (this.meter) {
       const m = this.meter, l = this.lips, end = !l || l.i >= l.keys.length - 1, [a, w] = !end ? this.viseme(m.quiet < .12 ? dt : 0) : [.42 + .2 * Math.sin(t * 13), .16 * Math.sin(t * 9.1)], k = Math.min(1, m.env * 3);
       q.mopen = q.mopen * (1 - .75 * k) + m.env * (.2 + Math.max(0, a) * .95); q.mw += w * k; q.pitch += .03 * Math.sin(t * 3.1) * k; q.yaw += .035 * Math.sin(t * 1.9 + 1) * k;

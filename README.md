@@ -1,12 +1,16 @@
 # Volto
 
-**A live face for Claude Code.** You keep working as usual; a window shows a face that works when Claude works, worries when a test is red, laughs at a joke, looks sad at sad news and puzzled when something is unproven. **It is built not to lie:** every expression has a cause, and the cause is written under the face. *(Volto is Italian for "face". [Italiano sotto](#italiano).)*
+> **Beta, a personal project.** Built with Claude Code and tried by its author on one Windows 11 laptop. Expect rough edges, and do not use it to decide whether code is correct: read the tests.
+>
+> **On 0.4.0 or 0.5.0? Please update.** In those versions a voice call, microphone included, could stay on after closing the app window. Fixed in 0.5.1.
+
+**A live face for Claude Code.** You keep working as usual; a window shows a face that follows what happens in the session: a tool running, a red test, a joke, a change nobody tested. The reason for each expression is written under the face. It tries to show only what the session gives evidence for, and **it can be wrong** (see [Limits](#limits)). *(Volto is Italian for "face". [Italiano sotto](#italiano).)*
 
 ![Volto app with Claude Code inside](docs/demo.png)
 
-- **No extra tokens while it runs.** The mood engine lives in the window and reads session events and text already on screen. Only the `/volto:...` commands use a short turn.
-- **Light.** From an old laptop to a gaming PC: five quality levels, automatic by default.
-- **Local.** The server listens on 127.0.0.1 only, behind a random token, and quits when you close the window. Nothing leaves your computer.
+- **No model calls of its own.** The face is driven by code in the window, which reads session events and text already there. Only the `/volto:...` commands use a short turn.
+- **Adjustable.** Five quality levels, automatic by default.
+- **Local.** The server listens on 127.0.0.1 only, behind a random token, and quits by itself after you close the window. Volto sends nothing out; Claude Code keeps talking to Anthropic as it always does.
 
 ## Requirements
 
@@ -60,7 +64,7 @@ There are two ways, with the same face:
 
 You can write the commands in your own words too: `/volto:show the long-haired cat, more emotional`.
 
-**Desktop icon.** In the app, move the mouse over the face and press **Create shortcut**. One click on the icon then opens Volto with Claude Code in that folder and asks whether to start a voice chat: with a yes it types `/voice call` for you, which turns on the microphone. If Claude Code is not installed, it tells you. The icon keeps working after updates.
+**Desktop icon.** In the app, move the mouse over the face and press **Create shortcut**. One click on the icon then opens Volto with Claude Code in that folder and asks whether to start a voice chat: with a yes it types `/voice call` for you, which turns on the microphone. If Claude Code is not installed, it tells you. The icon looks for the newest installed version each time.
 
 **In the window:** move the mouse over it to show the menus for style, face, emotions and quality, and the button that hides the chat or the terminal. Choices are remembered. Hover the line under the face to read the last few reasons.
 
@@ -81,35 +85,37 @@ You can write the commands in your own words too: `/volto:show the long-haired c
 
 ![Feo's expressions](docs/feo.png)
 
-Choose how much of them reaches the face: `sober`, `natural`, `expressive` (default), `theatrical`. This changes how strong an expression is, never whether it is true.
+Choose how strong they are: `sober`, `natural`, `expressive` (default), `theatrical`. The rules that choose the expression stay the same.
 
-- **Every expression has a cause:** a tool running, a test result, an error, a refused command, a wait, the tone of what you or Claude just said. No cause, neutral face.
+The rules it follows:
+
+- **An expression needs a cause:** a tool running, a test result, an error, a refused command, a wait, the tone of what you or Claude just said. No cause, neutral face.
 - **Feelings last.** After a red test the face goes back to reading or writing, but stays worried. After a laugh, the smile fades slowly.
-- **Success must be proven.** Claude writing "done, it works" is not enough to make it happy. Only a test that passed *after* the last change is. If Claude says all is well while a test is red, the face looks puzzled and names the red test.
+- **Being happy about the work takes a passed test,** run *after* the last change it noticed. Claude writing "done, it works" is not enough. (It also smiles at praise or a joke; the line under the face says which.) If Claude says all is well while a test is red, the face looks puzzled and names the red test.
 - **Doubt shows, and stays.** "Not sure" or "not tested yet" remain on the face until you reply or a test settles it.
 - **Eureka** means a test that was red is now green. A cause found but not proven is only a curious look.
 
-What it cannot know: whether the tests that passed cover the change. It recognises pytest, unittest, jest, vitest, mocha, karma, Maven, Gradle, Go, Cargo, dotnet, node and a few more; when it cannot read the result, it looks puzzled.
+What it cannot know: whether the tests that passed cover the change, or whether they are any good. It recognises pytest, unittest, jest, vitest, mocha, karma, Maven, Gradle, Go, Cargo, dotnet, node and a few more; when it cannot read the result, it looks puzzled.
 
 ## Voice calls
 
-During a voice call (`/voice call`) the face listens, reacts to what you both say, and moves its lips with the words: they close on m, b and p, round on o and u. On Windows the mouth follows the real voice: Volto reads the output volume of the `claude` program, a single number, never the sound itself or the microphone. The mouth opens when you hear a syllable and stays shut in the pauses; the shape of the lips comes from the text and is approximate. With Bluetooth headphones the voice may reach you slightly after the lips. On macOS and Linux the timing is estimated from the text, so it can drift. The way Claude Code records calls is not documented and may change.
+During a voice call (`/voice call`) the face listens, reacts to what you both say, and moves its lips with the words: they close on m, b and p, round on o and u. On Windows the mouth follows the real voice: Volto reads the output volume of the `claude` program, a single number, never the sound itself or the microphone. The mouth opens and closes with the loudness; the shape of the lips comes from the text and is approximate, so single letters often do not match. With Bluetooth headphones the voice may reach you slightly after the lips. On macOS and Linux the timing is estimated from the text, so it can drift. The way Claude Code records calls is not documented and may change.
 
 ## Quality
 
 | Level | For |
 |---|---|
 | `auto` | the default: starts at medium, then moves between minimum and high by measuring your computer |
-| `minimum` | little memory, basic graphics, other programs running: a fifth of the hair, 20 frames per second |
+| `minimum` | the lightest: a fifth of the hair, 20 frames per second |
 | `medium` | half of the hair, 30 frames per second |
 | `high` | all of the hair, sharp shadows |
 | `ultra` | a good graphics card: soft shadows, hair that casts shadows, finer skin and eyes, up to 60 frames per second |
 
-Without a usable graphics card Volto draws simpler 2D faces. If it feels slow, choose `minimum`.
+Measured on one laptop only (integrated Intel UHD graphics): about 20, 30 and 50 frames per second at `minimum`, `high` and `ultra`. No low-end computer has been tried. Without a usable graphics card Volto draws simpler 2D faces. If it feels slow, choose `minimum`.
 
 ### Your own portraits
 
-`real` is a game-quality 3D head, not a photograph. For a photographic face, add your own picture pack in `~/.volto/portraits/<pack>/`, one image per expression (`.png`, `.webp`, `.jpg`):
+`real` is a computer-made 3D head and looks like one. For a photographic face, add your own picture pack in `~/.volto/portraits/<pack>/`, one image per expression (`.png`, `.webp`, `.jpg`):
 
 `idle` (required), `listening`, `thinking`, `happy`, `doubt`, `asking`, `error`, `sleep`
 
@@ -132,11 +138,12 @@ The face is a picture of an AI at work, and the window says so. It is not a real
 
 ## Limits
 
-- Tested on Windows 11 with the Claude Code CLI. macOS, Linux and the desktop app are written for but **untested**: reports welcome.
+- **The face can be wrong.** Several cases where it said the opposite of the facts were found and fixed during development; there are surely more. If you see one, please open an issue with the line written under the face.
+- Tested on one Windows 11 computer with the Claude Code CLI. macOS, Linux and the desktop app are written for but **untested**: reports welcome.
 - Works in Claude Code sessions, not in ordinary Claude chats, which have no hooks.
-- Doubts, problems and tone are found by word matching, in English and Italian, and can be missed or misread. Facts such as test results work in any language.
+- Doubts, problems and tone are found by word matching, in English and Italian, and can be missed or misread. Test results are read from the usual output of the test tools listed above.
 - After you grant a permission, the face learns it only when the command ends (in the built-in terminal, as soon as you press the key).
-- The transcript format is not documented by Anthropic and may change.
+- The transcript format is not documented by Anthropic: a Claude Code update can break Volto.
 
 This is an unofficial project, not affiliated with Anthropic.
 
@@ -144,7 +151,11 @@ This is an unofficial project, not affiliated with Anthropic.
 
 ## Italiano
 
-**Un volto dal vivo per Claude Code.** Lavori come sempre; una finestra mostra un volto che lavora quando Claude lavora, si preoccupa se un test è rosso, ride a una battuta, si rattrista per una brutta notizia e resta perplesso se qualcosa non è provato. **È fatto per non mentire:** ogni espressione ha una causa, scritta sotto il volto.
+> **Beta, progetto personale.** Fatto con Claude Code e provato dall'autore su un solo portatile con Windows 11. Può avere difetti: non usarlo per decidere se il codice è corretto, guarda i test.
+>
+> **Hai la 0.4.0 o la 0.5.0? Aggiorna.** In quelle versioni una chiamata vocale, microfono compreso, poteva restare attiva dopo aver chiuso la finestra dell'app. Risolto nella 0.5.1.
+
+**Un volto dal vivo per Claude Code.** Lavori come sempre; una finestra mostra un volto che segue quello che succede nella sessione: uno strumento in corso, un test rosso, una battuta, una modifica che nessuno ha provato. Sotto il volto c'è scritto il motivo di ogni espressione. Cerca di mostrare solo ciò che risulta dalla sessione, e **può sbagliare**: dubbi e tono li riconosce cercando parole, in italiano e inglese.
 
 ### Cosa serve
 
@@ -185,15 +196,15 @@ Per aggiornare a mano: `/plugin marketplace update volto`, poi `claude plugin up
 | `/volto:connect` | Collega la finestra già aperta a questa conversazione |
 
 - **Senza passare da una sessione:** scarica il repository e fai doppio clic su `volto.cmd` (Windows), oppure lancia `./volto.command` (macOS, Linux).
-- **Icona sul desktop:** nell'app passa il mouse sul volto e premi **Crea scorciatoia**. Un clic sull'icona apre Volto con Claude Code in quella cartella e chiede se vuoi una chat vocale: se dici sì, scrive per te `/voice call`, che accende il microfono. Se Claude Code non è installato, te lo dice. Continua a funzionare dopo gli aggiornamenti.
+- **Icona sul desktop:** nell'app passa il mouse sul volto e premi **Crea scorciatoia**. Un clic sull'icona apre Volto con Claude Code in quella cartella e chiede se vuoi una chat vocale: se dici sì, scrive per te `/voice call`, che accende il microfono. Se Claude Code non è installato, te lo dice. Ogni volta cerca la versione più recente installata.
 - **Chiudere:** la X chiude in pochi secondi anche il Claude Code all'interno e l'eventuale chiamata vocale. La conversazione si riprende con `--resume`.
 - **Nella finestra:** passa il mouse sopra il volto per i menu di stile, volto, emozioni e qualità. Le scelte restano salvate. Passa sulla scritta sotto il volto per leggere gli ultimi motivi.
-- **Emozioni:** `sober`, `natural`, `expressive` (predefinito), `theatrical`. Cambia l'intensità, mai la verità: per essere contento del lavoro gli serve un test passato dopo l'ultima modifica.
-- **Qualità:** `auto` (predefinita) si regola da sola; `minimum` per PC con poca memoria e grafica base; poi `medium`, `high` e `ultra`, per una buona scheda video.
+- **Emozioni:** `sober`, `natural`, `expressive` (predefinito), `theatrical`. Cambia l'intensità, non le regole: per essere contento del lavoro gli serve un test passato dopo l'ultima modifica che ha visto. Non può sapere se quei test sono buoni.
+- **Qualità:** `auto` (predefinita) si regola da sola; `minimum` è la più leggera, `ultra` la più pesante. Misurata su un solo portatile, mai su un PC davvero lento.
 - **Chiamate vocali:** con `/voice call` il volto ascolta, reagisce e muove le labbra seguendo le parole. Su Windows la bocca segue la voce vera: Volto legge solo il volume in uscita del programma `claude`, mai l'audio né il microfono. La forma delle labbra viene dal testo ed è approssimata. Su macOS e Linux i tempi sono stimati dal testo e possono scostarsi.
 - **Se il volto non si muove:** riavvia Claude Code. Se segue un'altra conversazione, scrivi `/volto:connect` in quella giusta.
 
-Provato su Windows 11 con la CLI; macOS, Linux e app desktop **non ancora provati**. È la rappresentazione di un'AI al lavoro, non una persona reale, né ciò che il modello prova.
+Provato su un solo PC, Windows 11 con la CLI; macOS, Linux e app desktop **non ancora provati**. È la rappresentazione di un'AI al lavoro, non una persona reale, né ciò che il modello prova.
 
 ## License
 
