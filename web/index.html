@@ -17,7 +17,10 @@
   <select id="emotion" aria-label="Emotions"></select>
   <select id="quality" aria-label="Quality"></select>
   <button id="toggle" type="button">Chat</button>
+  <button id="shortcut" type="button" hidden></button>
 </nav>
+<dialog id="ask" aria-labelledby="asktext"><p id="asktext"></p><form method="dialog"><button id="yes" value="yes"></button><button id="no" value="no"></button></form></dialog>
+<div id="note" role="status" hidden></div>
 <script src="head-data.js"></script><script src="real.js"></script><script src="models.js"></script><script src="face.js"></script><script src="mood.js"></script><script src="app.js"></script><script src="term.js"></script>
 </body>
 </html>

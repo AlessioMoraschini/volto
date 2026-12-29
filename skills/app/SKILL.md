@@ -1,6 +1,7 @@
 ---
 name: app
 description: Open the Volto app: the live face with Claude Code running inside it, in a built-in terminal.
+argument-hint: "[shortcut] | [--continue | --resume ID]"
 disable-model-invocation: true
 allowed-tools: Bash(sh *scripts/run.sh*)
 ---
@@ -11,6 +12,8 @@ Run this with the Bash tool:
 `sh "${CLAUDE_PLUGIN_ROOT}/scripts/run.sh" app --cwd "${CLAUDE_PROJECT_DIR:-.}"`
 
 Add `--continue` if the user wants the last conversation of the folder, `--resume ID` for a given one, and `--style X` or `--face X` if they named a look.
+
+If the user asked for a shortcut or a desktop icon, run the same command with `shortcut` in place of `app`, without the options above: it creates the icon and opens nothing.
 
 Then reply with one short line, in the user's language, and nothing else.
 

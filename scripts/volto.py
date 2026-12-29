@@ -14,6 +14,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, quote, urlencode, urlsplit
 from urllib.request import ProxyHandler, Request, build_opener
 
+import shortcut
+
 HOME = Path.home() / ".volto"
 SERVER_FILE = HOME / "server"          # "<port> <token>", also read by hooks/hook.sh
 CONFIG_FILE = HOME / "config.json"
@@ -329,7 +331,7 @@ class Terminal:
         with self.lock:
             if self.pty:
                 return
-            exe = shutil.which("claude")
+            exe = shortcut.find_claude()
             if not exe:
                 return self._emit(b"\x1b[31mClaude Code was not found on the PATH.\x1b[0m Install it, then press Enter.\r\n")
             args = [exe, "--plugin-dir", str(ROOT)]
@@ -526,6 +528,12 @@ class Handler(BaseHTTPRequestHandler):
                 term = Terminal(self.server, data)
                 self.server.terminals[term.id] = term
                 return self.reply(200, json.dumps({"term": term.id}).encode(), "application/json")
+            elif url.path == "/shortcut" and term:
+                try:
+                    done = {"path": shortcut.create(HOME, ROOT, term.cwd)}
+                except (OSError, subprocess.SubprocessError) as e:
+                    done = {"error": str(e)}
+                return self.reply(200, json.dumps(done).encode(), "application/json")
             elif url.path == "/connect":
                 n = self.server.move("", str(data.get("session")))
                 return self.reply(200, json.dumps({"windows": n}).encode(), "application/json")
@@ -671,7 +679,7 @@ def open_window(url, size="1040,720"):
 
 def main():
     ap = argparse.ArgumentParser(description="A live face for Claude Code")
-    ap.add_argument("command", choices=["show", "app", "connect", "stop", "demo", "serve"])
+    ap.add_argument("command", choices=["show", "app", "connect", "stop", "demo", "shortcut", "serve"])
     ap.add_argument("--session", default="")
     ap.add_argument("--style", help=", ".join(STYLES) + ", portrait:<pack>")
     ap.add_argument("--face", choices=FACES)
@@ -680,7 +688,19 @@ def main():
     ap.add_argument("--cwd", help="folder Claude Code starts in (app)")
     ap.add_argument("--resume", metavar="ID", help="conversation to resume (app)")
     ap.add_argument("--continue", dest="again", action="store_true", help="continue the last conversation of the folder (app)")
+    ap.add_argument("--ask", action="store_true", help="started from the shortcut: offer a voice chat, show errors in a window (app)")
     a = ap.parse_args()
+    if a.ask:
+        try:
+            return run(a)
+        except SystemExit as e:
+            if isinstance(e.code, str):
+                shortcut.warn(e.code)
+            raise
+    run(a)
+
+
+def run(a):
     if a.style and not valid_style(a.style):
         sys.exit(f"Unknown style '{a.style}'. Available: {', '.join(STYLES)}, portrait:<pack>")
     if a.command == "serve":
@@ -688,6 +708,14 @@ def main():
     if a.command == "stop":
         print("Volto closed." if call("stop", {}) is not None else "Volto is not running.")
         return
+    if a.command == "shortcut":
+        try:
+            return print("Shortcut created:", shortcut.create(HOME, ROOT, os.path.abspath(a.cwd or os.getcwd())))
+        except (OSError, subprocess.SubprocessError) as e:
+            sys.exit(f"The shortcut could not be created: {e}")
+    if a.ask and not shortcut.find_claude():
+        sys.exit("Claude Code was not found on this computer. Volto needs it: install it from https://code.claude.com/docs and try again.\n\n"
+                 "Claude Code non è installato su questo computer. Volto ne ha bisogno: installalo da https://code.claude.com/docs e riprova.")
     HOME.mkdir(exist_ok=True)
     cfg = save_config(a.style, a.face, a.quality, a.emotion)
     if a.command == "demo":
@@ -711,7 +739,7 @@ def main():
             cwd = str(Path.home())
         opened = call("open", {"cwd": cwd, "resume": a.resume, "continue": a.again})
         port, token = SERVER_FILE.read_text().split()
-        url = f"http://127.0.0.1:{port}/?" + urlencode(dict(cfg, term=opened["term"], k=token), quote_via=quote)
+        url = f"http://127.0.0.1:{port}/?" + urlencode(dict(cfg, term=opened["term"], k=token, **({"ask": 1} if a.ask else {})), quote_via=quote)
         return print(f"Volto app opened in {open_window(url, '1440,860')}, folder {cwd}")
     if a.command == "connect" and a.session not in sessions and call("connect", {"session": a.session})["windows"]:
         return print("The open Volto window now follows this conversation.")

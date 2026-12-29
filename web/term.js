@@ -35,5 +35,28 @@ const post = (path, body) => fetch(`${path}?k=${key}&term=${id}`, { method: 'POS
   es.onmessage = m => t.write(Uint8Array.from(atob(m.data), c => c.charCodeAt(0)));
   addEventListener('beforeunload', e => e.preventDefault());                           // closing the window ends Claude Code
   t.focus(); window.voltoTerm = t;
+
+  // Shortcut on the desktop, and the question it asks when it opens the app
+  const it = navigator.language.startsWith('it'), $ = i => document.getElementById(i); let hide = 0;
+  const note = s => { $('note').textContent = s; $('note').hidden = false; clearTimeout(hide); hide = setTimeout(() => { $('note').hidden = true; }, 7000); };
+  $('shortcut').hidden = false; $('shortcut').textContent = it ? 'Crea scorciatoia' : 'Create shortcut';
+  $('shortcut').title = it ? 'Icona sul desktop che apre Volto in questa cartella' : 'A desktop icon that opens Volto in this folder';
+  $('shortcut').onclick = async () => {
+    let r; try { r = await (await post('shortcut', {})).json(); } catch (e) { r = { error: it ? 'Volto non risponde' : 'Volto does not answer' }; }
+    note(r.path ? (it ? 'Scorciatoia creata: ' : 'Shortcut created: ') + r.path : (it ? 'Scorciatoia non creata: ' : 'Shortcut not created: ') + r.error); t.focus();
+  };
+  // Claude Code waits for a prompt when a line starting with > sits between two rules: a menu, such as the trust question, does not look like that
+  const ready = () => { const b = t.buffer.active, l = i => { const x = b.getLine(b.baseY + i); return x ? x.translateToString(true) : ''; }; for (let i = 1; i < t.rows - 1; i++) if (/^\s*[❯>]/.test(l(i)) && /─{10}/.test(l(i - 1)) && /─{10}/.test(l(i + 1))) return true; return false; };
+  if (q.has('ask')) {
+    q.delete('ask'); history.replaceState(null, '', '?' + q);                         // a reload does not ask again
+    $('asktext').textContent = it ? 'Vuoi avviare una chat vocale?' : 'Start a voice chat?'; $('yes').textContent = it ? 'Sì, parliamo' : 'Yes, let’s talk'; $('no').textContent = it ? 'No, scrivo' : 'No, I’ll type';
+    $('ask').onclose = async () => {
+      t.focus(); if ($('ask').returnValue !== 'yes') return;
+      const end = Date.now() + 120000; while (!ready() && Date.now() < end) await new Promise(r => setTimeout(r, 300));
+      if (!ready()) return note(it ? 'Claude Code non è pronto: scrivi tu /voice call' : 'Claude Code is not ready: type /voice call yourself');
+      send('/voice call'); setTimeout(() => send('\r'), 500);
+    };
+    $('ask').showModal();
+  }
 })();
 })();

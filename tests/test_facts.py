@@ -49,6 +49,22 @@ class Facts(unittest.TestCase):
                            ("  40 passing (2s)\n  2 failing", (2, 40)), ("Executed 1 of 42 SUCCESS\nExecuted 42 of 42 (2 FAILED)", (2, 40)), ("# tests 42\n# pass 40\n# fail 2", (2, 40)), ("no tests ran in 0.01s", (0, 0)), ("hello", (0, 0))):
             self.assertEqual(volto.counts(text), want, text)
 
+    def test_launcher(self):
+        import runpy, sys, tempfile, contextlib, io
+        from pathlib import Path
+        import shortcut
+        with tempfile.TemporaryDirectory() as d:
+            for v in ("0.9.0", "0.10.0", "junk"):
+                p = Path(d, "cache", v, "scripts")
+                p.mkdir(parents=True)
+                (p / "volto.py").write_text(f"print({v!r})")
+            launcher, out, argv, path = Path(d, "launch.pyw"), io.StringIO(), sys.argv[:], sys.path[:]
+            launcher.write_text(shortcut.LAUNCHER.format(root=str(Path(d, "cache", "0.9.0"))), encoding="utf-8")
+            with contextlib.redirect_stdout(out):
+                runpy.run_path(str(launcher))
+            sys.argv[:], sys.path[:] = argv, path
+            self.assertEqual(out.getvalue().strip(), "0.10.0")
+
     def test_scratch(self):
         def file(path, cwd):
             return volto.tool_facts({"name": "Edit", "id": 1, "input": {"file_path": path}}, cwd).get("file")

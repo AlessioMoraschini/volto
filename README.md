@@ -55,9 +55,12 @@ There are two ways, with the same face:
 | `/volto:show demo` | A one-minute demo with simulated events |
 | `/volto:show stop` | Closes Volto, and Claude Code if it runs inside it |
 | `/volto:app` | The face with Claude Code inside |
+| `/volto:app shortcut` | Puts a Volto icon on the desktop, for this folder |
 | `/volto:connect` | Points the window already open at this conversation |
 
-You can write them in your own words too: `/volto:show the long-haired cat, more emotional`.
+You can write the commands in your own words too: `/volto:show the long-haired cat, more emotional`.
+
+**Desktop icon.** In the app, move the mouse over the face and press **Create shortcut**. One click on the icon then opens Volto with Claude Code in that folder and asks whether to start a voice chat: with a yes it types `/voice call` for you, which turns on the microphone. If Claude Code is not installed, it tells you. The icon keeps working after updates.
 
 **In the window:** move the mouse over it to show the menus for style, face, emotions and quality, and the button that hides the chat or the terminal. Choices are remembered. Hover the line under the face to read the last few reasons.
 
@@ -178,9 +181,11 @@ Per aggiornare a mano: `/plugin marketplace update volto`, poi `claude plugin up
 | `/volto:show demo` | Demo di un minuto con eventi simulati |
 | `/volto:show stop` | Chiude Volto, e Claude Code se gira al suo interno |
 | `/volto:app` | Il volto con Claude Code dentro, in un'unica finestra |
+| `/volto:app shortcut` | Mette sul desktop un'icona di Volto, per questa cartella |
 | `/volto:connect` | Collega la finestra già aperta a questa conversazione |
 
 - **Senza passare da una sessione:** scarica il repository e fai doppio clic su `volto.cmd` (Windows), oppure lancia `./volto.command` (macOS, Linux).
+- **Icona sul desktop:** nell'app passa il mouse sul volto e premi **Crea scorciatoia**. Un clic sull'icona apre Volto con Claude Code in quella cartella e chiede se vuoi una chat vocale: se dici sì, scrive per te `/voice call`, che accende il microfono. Se Claude Code non è installato, te lo dice. Continua a funzionare dopo gli aggiornamenti.
 - **Nella finestra:** passa il mouse sopra il volto per i menu di stile, volto, emozioni e qualità. Le scelte restano salvate. Passa sulla scritta sotto il volto per leggere gli ultimi motivi.
 - **Emozioni:** `sober`, `natural`, `expressive` (predefinito), `theatrical`. Cambia l'intensità, mai la verità: per essere contento del lavoro gli serve un test passato dopo l'ultima modifica.
 - **Qualità:** `auto` (predefinita) si regola da sola; `minimum` per PC con poca memoria e grafica base; poi `medium`, `high` e `ultra`, per una buona scheda video.
