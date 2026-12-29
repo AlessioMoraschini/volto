@@ -64,7 +64,7 @@ You can write the commands in your own words too: `/volto:show the long-haired c
 
 **In the window:** move the mouse over it to show the menus for style, face, emotions and quality, and the button that hides the chat or the terminal. Choices are remembered. Hover the line under the face to read the last few reasons.
 
-**Launcher options:** `--cwd DIR`, `--continue`, `--resume ID`, `--style X`, `--face X`, `--quality X`, `--emotion X`. In the terminal, `Shift+Enter` starts a new line. Closing the window ends the Claude Code inside it after about 90 seconds; reopen the conversation with `--resume`.
+**Launcher options:** `--cwd DIR`, `--continue`, `--resume ID`, `--style X`, `--face X`, `--quality X`, `--emotion X`. In the terminal, `Shift+Enter` starts a new line. Closing the window ends the Claude Code inside it within a few seconds, and any voice call with it; reopen the conversation with `--resume`.
 
 ## Styles
 
@@ -186,6 +186,7 @@ Per aggiornare a mano: `/plugin marketplace update volto`, poi `claude plugin up
 
 - **Senza passare da una sessione:** scarica il repository e fai doppio clic su `volto.cmd` (Windows), oppure lancia `./volto.command` (macOS, Linux).
 - **Icona sul desktop:** nell'app passa il mouse sul volto e premi **Crea scorciatoia**. Un clic sull'icona apre Volto con Claude Code in quella cartella e chiede se vuoi una chat vocale: se dici sì, scrive per te `/voice call`, che accende il microfono. Se Claude Code non è installato, te lo dice. Continua a funzionare dopo gli aggiornamenti.
+- **Chiudere:** la X chiude in pochi secondi anche il Claude Code all'interno e l'eventuale chiamata vocale. La conversazione si riprende con `--resume`.
 - **Nella finestra:** passa il mouse sopra il volto per i menu di stile, volto, emozioni e qualità. Le scelte restano salvate. Passa sulla scritta sotto il volto per leggere gli ultimi motivi.
 - **Emozioni:** `sober`, `natural`, `expressive` (predefinito), `theatrical`. Cambia l'intensità, mai la verità: per essere contento del lavoro gli serve un test passato dopo l'ultima modifica.
 - **Qualità:** `auto` (predefinita) si regola da sola; `minimum` per PC con poca memoria e grafica base; poi `medium`, `high` e `ultra`, per una buona scheda video.

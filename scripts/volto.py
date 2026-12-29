@@ -28,7 +28,8 @@ STYLES = ["real", "feo", "nano", "cat", "matrix", "hologram", "wireframe", "marb
 FACES = ["neutral", "man", "woman"]
 HISTORY_BYTES = 6 * 1024 * 1024      # pasted images make transcripts heavy
 IDLE_EXIT = 45                         # seconds without any window before the server quits
-TERM_GRACE = 90                        # the same, while a built-in terminal is running
+BYE = 3                                # seconds a terminal outlives its closed window: just enough for a reload
+LOST = 20                              # the same when the window vanished without saying so
 QUALITIES = ("auto", "minimum", "medium", "high", "ultra")
 EMOTIONS = ("sober", "natural", "expressive", "theatrical")
 PAGES = ("index.html", "style.css", "app.js", "mood.js", "face.js", "models.js", "real.js", "head-data.js", "term.js",
@@ -325,6 +326,7 @@ class Terminal:
         self.cwd = options.get("cwd") if os.path.isdir(options.get("cwd") or "") else str(Path.home())
         self.extra, self.cols, self.rows, self.pty = options, 100, 30, None
         self.listeners, self.output, self.session = [], bytearray(), ""
+        self.end = time.time() + LOST           # when to close it; None while a window shows it
 
     def start(self):
         from pty_host import Pty
@@ -443,14 +445,16 @@ class Server(ThreadingHTTPServer):
 
     def reaper(self):
         while True:
-            time.sleep(3)
+            time.sleep(.5)
+            # Each terminal goes with its own window: a voice call must never go on, microphone open, with nothing on screen.
+            for t in list(self.terminals.values()):
+                if t.end and time.time() > t.end:
+                    del self.terminals[t.id]
+                    t.close()
             with self.lock:
                 if self.clients:
                     self.last_seen = time.time()
-            running = [t for t in self.terminals.values() if t.pty]
-            if time.time() - self.last_seen > (TERM_GRACE if running else IDLE_EXIT):
-                for t in running:
-                    t.close()
+            if not self.terminals and time.time() - self.last_seen > IDLE_EXIT:
                 self.shutdown()
                 return
 
@@ -524,6 +528,8 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path == "/size" and term:
                 term.resize(int(data["c"]), int(data["r"]))
                 term.start()
+            elif url.path == "/bye" and term:
+                term.end = time.time() + BYE
             elif url.path == "/open":
                 term = Terminal(self.server, data)
                 self.server.terminals[term.id] = term
@@ -557,6 +563,7 @@ class Handler(BaseHTTPRequestHandler):
             if term.output:
                 inbox.put(bytes(term.output))
             term.listeners.append(inbox)
+            term.end = None
         try:
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -576,6 +583,8 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             with term.lock:
                 term.listeners.remove(inbox)
+                if not term.listeners and not term.end:
+                    term.end = time.time() + LOST
 
     def stream(self, session, term=""):
         if term in self.server.terminals:

@@ -34,6 +34,7 @@ const post = (path, body) => fetch(`${path}?k=${key}&term=${id}`, { method: 'POS
   es.onopen = () => t.reset();                                                        // the server replays what was on screen
   es.onmessage = m => t.write(Uint8Array.from(atob(m.data), c => c.charCodeAt(0)));
   addEventListener('beforeunload', e => e.preventDefault());                           // closing the window ends Claude Code
+  addEventListener('pagehide', () => navigator.sendBeacon(`bye?k=${key}&term=${id}`));  // ... and any voice call with it, at once
   t.focus(); window.voltoTerm = t;
 
   // Shortcut on the desktop, and the question it asks when it opens the app
